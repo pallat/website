@@ -18,7 +18,7 @@ jobs:
     - id: 'auth'
       uses: 'google-github-actions/auth@v2'
       with:
-        workload_identity_provider: 'projects/725356851529/locations/global/workloadIdentityPools/my-pool/providers/my-provider'
+        workload_identity_provider: 'projects/725356851529/locations/global/workloadIdentityPools/github/providers/my-repo'
         service_account: 'go-tour-th@appspot.gserviceaccount.com'
     - id: 'deploy'
       uses: 'google-github-actions/deploy-appengine@v2'
