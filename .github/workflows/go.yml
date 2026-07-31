@@ -14,7 +14,7 @@ jobs:
       id-token: 'write'
     steps:
     - id: 'clone'
-      uses: actions/checkout@v2
+      uses: actions/checkout@v4
     - id: 'auth'
       uses: 'google-github-actions/auth@v2'
       with:
@@ -25,4 +25,4 @@ jobs:
       with:
         project_id: ${{ secrets.project_id }}
         working_directory: ./tour
-        credentials_json: '${{ secrets.GOOGLE_CREDENTIALS }}' # Replace with the name of your GitHub Actions secret
+        credentials_json: '${{ secrets.GOOGLE_CREDENTIALS }}'
