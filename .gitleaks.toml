@@ -1,0 +1,14 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allowlist upstream golang/website demo keys, public HaTS API key, and KMS-encrypted Cloud Build token"
+paths = [
+    '''^_content/talks/2017/state-of-go/stdlib/http2/key\.pem$''',
+    '''^(_content/blog|blog/content)/h2push/server/key\.pem$''',
+    '''^go\.dev/cloudbuild\.yaml$''',
+    '''\.eps$''',
+]
+regexes = [
+    '''AIzaSyDfBPfajByU2G6RAjUf5sjkMSSLNTj7MMc''',
+]
