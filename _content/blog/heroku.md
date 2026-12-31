@@ -6,7 +6,7 @@ by:
 - Blake Mizerany
 tags:
 - guest
-summary: "_This week’s blog post is written by_ [_Keith Rarick_](http://xph.us/) _and_ [_Blake Mizerany_](http://itsbonus.heroku.com/), _systems engineers at_ [Heroku](http://www.heroku.com/). _In their own words, they \"eat, drink, and sleep distributed systems.\" Here they discuss their experiences using Go._"
+summary: Two Heroku system engineers discuss their experiences using Go.
 ---
 
 
@@ -38,7 +38,7 @@ concurrent processes that communicate via passing messages.
 In Doozer, these processes are implemented as goroutines,
 and their communications as channel operations.
 In the same way that garbage collectors improve upon malloc and free,
-we found that [goroutines and channels](https://blog.golang.org/2010/07/share-memory-by-communicating.html)
+we found that [goroutines and channels](/blog/share-memory-by-communicating)
 improve upon the lock-based approach to concurrency.
 These tools let us avoid complex bookkeeping and stay focused on the problem at hand.
 We are still amazed at how few lines of code it took to achieve something

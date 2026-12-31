@@ -7,6 +7,7 @@ tags:
 - survey
 - community
 summary: What we learned from the December 2018 Go User Survey.
+template: true
 ---
 
 ## Thank you
@@ -19,8 +20,8 @@ summary: What we learned from the December 2018 Go User Survey.
 </style>
 
 This post summarizes the results of our 2018 user survey and draws comparisons
-between the results of our prior surveys from [2016](https://blog.golang.org/survey2016-results)
-and [2017](https://blog.golang.org/survey2017-results).
+between the results of our prior surveys from [2016](/blog/survey2016-results)
+and [2017](/blog/survey2017-results).
 
 This year we had 5,883 survey respondents from 103 different countries.
 We are grateful to everyone who provided their feedback through this survey
@@ -60,7 +61,7 @@ We also see an increase in the number of respondents who program in Go outside
 of work (64% → 70%).
 For the first time, the number of survey respondents who write in Go as
 part of their daily routine reached 50% (up from 44% in 2016).
-These findings suggests companies are continuing to embrace Go for professional
+These findings suggest companies are continuing to embrace Go for professional
 software development at a consistent pace,
 and that Go's general popularity with developers remains strong.
 

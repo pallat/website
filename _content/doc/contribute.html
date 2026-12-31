@@ -1,5 +1,7 @@
 <!--{
-	"Title": "Contribution Guide"
+	"Title": "Contribution Guide",
+	"Template": true,
+	"Breadcrumb": true
 }-->
 
 <p>
@@ -162,7 +164,7 @@ if you start contributing code on behalf of a new company&mdash;please send mail
 to the <a href="mailto:golang-dev@googlegroups.com"><code>golang-dev</code>
 mailing list</a>.
 This will let us know the situation so we can make sure an appropriate agreement is
-completed and update the <code>AUTHORS</code> file.
+completed.
 </p>
 
 
@@ -184,7 +186,7 @@ and click on "Generate Password" in the page's top right menu bar.
 You will be redirected to accounts.google.com to sign in.
 </li>
 <li>
-After signing in, you will be taken to a page with the title "Configure Git".
+After signing in, you will be taken to a page with the heading "Configure Git".
 This page contains a personalized script that when run locally will configure Git
 to hold your unique authentication key.
 This key is paired with one that is generated and stored on the server,
@@ -332,10 +334,10 @@ You can use GitHub's search functionality to find issues to help out with. Examp
 	Issues that need a fix: <a href="https://github.com/golang/go/issues?q=is%3Aissue+is%3Aopen+label%3ANeedsFix"><code>is:issue is:open label:NeedsFix</code></a>
 	</li>
 	<li>
-	Issues that need a fix and have a suggested change: <a href="https://github.com/golang/go/issues?q=is%3Aissue+is%3Aopen+label%3ANeedsFix+%22golang.org%2Fcl%22"><code>is:issue is:open label:NeedsFix "golang.org/cl"</code></a>
+	Issues that need a fix and have a suggested change: <a href="https://github.com/golang/go/issues?q=is%3Aissue+is%3Aopen+label%3ANeedsFix+%28%22golang.org%2Fcl%22+OR+%22go.dev%2Fcl%22%29"><code>is:issue is:open label:NeedsFix ("golang.org/cl" OR "go.dev/cl")</code></a>
 	</li>
 	<li>
-	Issues that need a fix and do not have a suggested change: <a href="https://github.com/golang/go/issues?q=is%3Aissue+is%3Aopen+label%3ANeedsFix+NOT+%22golang.org%2Fcl%22"><code>is:issue is:open label:NeedsFix NOT "golang.org/cl"</code></a>
+	Issues that need a fix and do not have a suggested change: <a href="https://github.com/golang/go/issues?q=is%3Aissue+is%3Aopen+label%3ANeedsFix+NOT+%22golang.org%2Fcl%22+NOT+%22go.dev%2Fcl%22"><code>is:issue is:open label:NeedsFix NOT "golang.org/cl" NOT "go.dev/cl"</code></a>
 	</li>
 </ul>
 
@@ -367,7 +369,10 @@ and the <a href="https://github.com/golang/go/blob/master/src/cmd/vendor/modules
 </p>
 
 <p>
-Significant changes to the language, libraries, or tools must go
+Significant changes to the language, libraries, or tools
+(which includes API changes in the main repo and all golang.org/x repos,
+as well as command-line changes to the <code>go</code> command)
+must go
 through the
 <a href="/s/proposal-process">change proposal process</a>
 before they can be accepted.
@@ -377,57 +382,23 @@ before they can be accepted.
 Sensitive security-related issues (only!) should be reported to <a href="mailto:security@golang.org">security@golang.org</a>.
 </p>
 
-<h2 id="sending_a_change_github">Sending a change via GitHub</h2>
-
-<p>
-First-time contributors that are already familiar with the
-<a href="https://guides.github.com/introduction/flow/">GitHub flow</a>
-are encouraged to use the same process for Go contributions.
-Even though Go
-maintainers use Gerrit for code review, a bot called Gopherbot has been created to sync
-GitHub pull requests to Gerrit.
-</p>
-
-<p>
-Open a pull request as you normally would.
-Gopherbot will create a corresponding Gerrit change and post a link to
-it on your GitHub pull request; updates to the pull request will also
-get reflected in the Gerrit change.
-When somebody comments on the change, their comment will be also
-posted in your pull request, so you will get a notification.
-</p>
-
-<p>
-Some things to keep in mind:
-</p>
-
-<ul>
-<li>
-To update the pull request with new code, just push it to the branch; you can either
-add more commits, or rebase and force-push (both styles are accepted).
-</li>
-<li>
-If the request is accepted, all commits will be squashed, and the final
-commit description will be composed by concatenating the pull request's
-title and description.
-The individual commits' descriptions will be discarded.
-See <a href="#commit_messages">Writing good commit messages</a> for some
-suggestions.
-</li>
-<li>
-Gopherbot is unable to sync line-by-line codereview into GitHub: only the
-contents of the overall comment on the request will be synced.
-Remember you can always visit Gerrit to see the fine-grained review.
-</li>
-</ul>
-
 <h2 id="sending_a_change_gerrit">Sending a change via Gerrit</h2>
 
 <p>
-It is not possible to fully sync Gerrit and GitHub, at least at the moment,
-so we recommend learning Gerrit.
-It's different but powerful and familiarity with it will help you understand
-the flow.
+We encourage using Gerrit to send changes for review. While there is a bit of
+a learning curve for users who have only used the GitHub workflow, it is the
+primary workflow used by contributors to the Go project and is a smoother and
+more full-featured workflow.
+</p>
+
+<p>
+The following sections give a brief walkthrough of submitting a change via Gerrit.
+For more details on interacting with Gerrit, refer to
+<a href="https://gerrit-review.googlesource.com/Documentation/index.html">Gerrit's documentation</a>.
+In particular, we recommend reading the
+<a href="https://gerrit-review.googlesource.com/Documentation/user-review-ui.html">Review UI Overview</a>
+and <a href="https://gerrit-review.googlesource.com/Documentation/intro-gerrit-walkthrough-github.html">
+Basic Gerrit Walkthrough — For GitHub Users</a> pages.
 </p>
 
 <h3 id="gerrit_overview">Overview</h3>
@@ -525,7 +496,8 @@ The rest of this section describes these steps in more detail.
 In addition to a recent Go installation, you need to have a local copy of the source
 checked out from the correct repository.
 You can check out the Go source repo onto your local file system anywhere
-you want as long as it's outside your <code>GOPATH</code>.
+you want as long as it's outside your <code>GOPATH</code>
+(defaults to the directory <code>go</code> in your home directory).
 Clone from <code>go.googlesource.com</code> (not GitHub):
 </p>
 
@@ -610,16 +582,23 @@ tree</i> to make sure the changes don't break other packages or programs.
 
 <h4 id="test-gorepo">In the main Go repository</h4>
 
-<p>This can be done by running <code>all.bash</code>:</p>
+<p>
+For standard library packages, all tests within the package must pass:
+</p>
+
+<pre>
+$ go test
+</pre>
+
+<p>
+The short test suite for the entire tree can be run with <code>all.bash</code>
+(To build under Windows use <code>all.bat</code>):
+</p>
 
 <pre>
 $ cd go/src
 $ ./all.bash
 </pre>
-
-<p>
-(To build under Windows use <code>all.bat</code>)
-</p>
 
 <p>
 After running for a while and printing a lot of testing output, the command should finish
@@ -736,6 +715,59 @@ commits by mistake, you can use <code>git rebase</code> to
 into a single one.
 </p>
 
+
+<h2 id="sending_a_change_github">Sending a change via GitHub</h2>
+
+<p>
+	Although the Gerrit flow is recommended and better supported,
+	contributors that are already familiar with the
+	<a href="https://guides.github.com/introduction/flow/">GitHub flow</a>
+	are able to use the same process for Go contributions.
+	Even though Go maintainers use Gerrit for code review,
+	a tool called <a href="/wiki/GerritBot">GerritBot</a> has been created to sync
+	GitHub pull requests to Gerrit.
+</p>
+
+<p>
+	Open a GitHub pull request as you normally would.
+	GerritBot will create a corresponding Gerrit change list (a "CL") and post a link to
+	it on your GitHub pull request; updates to the pull request will also
+	get reflected in the Gerrit CL.
+	When somebody comments on the CL, their comment will be also
+	posted in your pull request, so you will get a notification.
+</p>
+
+<p>
+	Some things to keep in mind:
+</p>
+
+<ul>
+	<li>
+		You will need a <a href="https://go-review.googlesource.com/login/">Gerrit account</a>
+		to respond to your reviewers, including to <a href="#reviews">mark feedback as 'Done'</a>
+		if implemented as suggested.
+		It is a good idea to familiarize yourself with Gerrit, such as by
+		<a href="https://go-review.googlesource.com/q/status:open+-is:wip">skimming the open CLs</a>,
+		subscribing to updates on interesting CLs (via the star icon),
+		or <a href="/wiki/Gardening#pending-cls">reviewing or giving a +1</a> to other people's CLs.
+	</li>
+	<li>
+		To update the pull request with new code, just push it to the branch; you can either
+		add more commits, or rebase and force-push (both styles are accepted).
+	</li>
+	<li>
+		If the request is accepted, all commits will be squashed, and the final
+		commit description will be composed by concatenating the pull request's
+		title and description.
+		The individual commits' descriptions will be discarded.
+		See <a href="#commit_messages">Writing good commit messages</a> for some
+		suggestions.
+	</li>
+	<li>
+		See the <a href="/wiki/GerritBot#frequently-asked-questions">GerritBot FAQ</a> for more details.
+	</li>
+</ul>
+
 <h2 id="commit_messages">Good commit messages</h2>
 
 <p>
@@ -785,6 +817,8 @@ change and explain what it does.
 Write in complete sentences with correct punctuation, just like
 for your comments in Go.
 Don't use HTML, Markdown, or any other markup language.
+The text should be wrapped at around 72 columns.
+See <a href="/wiki/CommitMessage">Commit messages</a> for additional details.
 </p>
 
 <p>
@@ -893,6 +927,11 @@ failure appears in other recent commits on the same platform.
 In this case,
 feel free to write a comment in Gerrit to mention that the failure is
 unrelated to your change, to help maintainers understand the situation.
+You can also search GitHub issues for the failing error message
+or browse <a href="https://github.com/golang/go/issues?q=is%3Aissue%20watchflakes%20sort%3Aupdated-desc">recently updated <code>watchflakes</code> issues</a>.
+If your change is based on an older commit
+or it looks like someone else might have already fixed the problem,
+try rebasing to the latest master commit via <code>git rebase</code>.
 </p>
 
 <h3 id="reviews">Reviews</h3>
@@ -923,44 +962,48 @@ don't be discouraged by it.
 <h3 id="votes">Voting conventions</h3>
 
 <p>
-As they near a decision, reviewers will make a "vote" on your change.
-The Gerrit voting system involves an integer in the range -2 to +2:
+As they near a decision, reviewers will apply a Code-Review “vote” to your change.
+There are two possible votes:
 </p>
 
 <ul>
 	<li>
 	<b>+2</b> The change is approved for being merged.
-	Only Go maintainers can cast a +2 vote.
+	Only Go maintainers (also referred to as “approvers”) can cast a +2 vote.
 	</li>
 	<li>
 	<b>+1</b> The change looks good, but either the reviewer is requesting
 	minor changes before approving it, or they are not a maintainer and cannot
 	approve it, but would like to encourage an approval.
 	</li>
-	<li>
-	<b>-1</b> The change is not good the way it is but might be fixable.
-	A -1 vote will always have a comment explaining why the change is unacceptable.
-	</li>
-	<li>
-	<b>-2</b> The change is blocked by a maintainer and cannot be approved.
-	Again, there will be a comment explaining the decision.
-	</li>
 </ul>
 
 <p>
-At least two maintainers must approve of the change, and at least one
-of those maintainers must +2 the change.
-The second maintainer may cast a vote of Trust+1, meaning that the
-change looks basically OK, but that the maintainer hasn't done the
-detailed review required for a +2 vote.
+To be submitted, a change must have a Code-Review +2 from a maintainer.
+</p>
+
+<p>
+Maintainers can also apply a Hold +1 vote to the change,
+to mark a change that should not be submitted now
+(for example, because the <a href="/s/proposal-process">proposal review</a>
+for new API in the change has not completed).
+</p>
+
+<p>
+To be submitted, a change must not have any Hold +1 votes from a maintainer.
+</p>
+
+<p>
+Finally, to be submitted, a change must have the involvement of two Google employees,
+either as the uploader of the change or as a reviewer voting at least Code-Review +1.
+This requirement is for compliance and supply chain security reasons.
 </p>
 
 <h3 id="submit">Submitting an approved change</h3>
 
 <p>
-After the code has been +2'ed and Trust+1'ed, an approver will
-apply it to the master branch using the Gerrit user interface.
-This is called "submitting the change".
+When a change is ready, a maintainer will submit the change,
+which adds it as a commit to the Gerrit repository.
 </p>
 
 <p>
@@ -985,7 +1028,6 @@ submitted, feel free to write a comment in Gerrit requesting
 submission.
 </p>
 
-
 <h3 id="more_information">More information</h3>
 
 <p>
@@ -1003,6 +1045,18 @@ This section collects a number of other comments that are
 outside the issue/edit/code review/submit process itself.
 </p>
 
+<h3 id="gopls">Gopls</h3>
+
+<p>
+When working on the main Go repository and using <code>gopls</code> with your editor,
+the <code>go</code> command invoked by <code>gopls</code>
+must correspond to the version of the source code you are working on.
+The <code>go</code> command can be built with <code>make.bash</code>
+and the <code>bin</code> directory should be added to your <code>PATH</code>.
+See <a href="/gopls/advanced">Gopls: Advanced topics</a> for additional details.
+</p>
+
+<p>Complete documentation for Gopls can be found at https://go.dev/gopls.</p>
 
 <h3 id="copyright">Copyright headers</h3>
 
@@ -1010,12 +1064,7 @@ outside the issue/edit/code review/submit process itself.
 Files in the Go repository don't list author names, both to avoid clutter
 and to avoid having to keep the lists up to date.
 Instead, your name will appear in the
-<a href="/change">change log</a> and in the <a
-href="/CONTRIBUTORS"><code>CONTRIBUTORS</code></a> file and perhaps the <a
-href="/AUTHORS"><code>AUTHORS</code></a> file.
-These files are automatically generated from the commit logs periodically.
-The <a href="/AUTHORS"><code>AUTHORS</code></a> file defines who &ldquo;The Go
-Authors&rdquo;&mdash;the copyright holders&mdash;are.
+<a href="/change">change log</a>.
 </p>
 
 <p>
@@ -1023,13 +1072,12 @@ New files that you contribute should use the standard copyright header:
 </p>
 
 <pre>
-// Copyright 2021 The Go Authors. All rights reserved.
+// Copyright {{now.UTC.Year}} The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 </pre>
 
 <p>
-(Use the current year if you're reading this in 2022 or beyond.)
 Files in the repository are copyrighted the year they are added.
 Do not update the copyright year on files that you change.
 </p>
@@ -1105,9 +1153,9 @@ followed by <code>run.bash</code>.
 </li>
 
 <li>
-In this section, we'll call the directory into which you cloned the Go repository <code>$GODIR</code>.
-The <code>go</code> tool built by <code>$GODIR/src/make.bash</code> will be installed
-in <code>$GODIR/bin/go</code> and you
+In this section, we'll call the directory into which you cloned the Go repository <code>$GOROOT</code>.
+The <code>go</code> tool built by <code>$GOROOT/src/make.bash</code> will be installed
+in <code>$GOROOT/bin/go</code> and you
 can invoke it to test your code.
 For instance, if you
 have modified the compiler and you want to test how it affects the
@@ -1116,7 +1164,7 @@ using it:
 
 <pre>
 $ cd &lt;MYPROJECTDIR&gt;
-$ $GODIR/bin/go test
+$ $GOROOT/bin/go test
 </pre>
 </li>
 
@@ -1129,9 +1177,9 @@ sometimes required because the standard library code you're modifying
 might require a newer version than the stable one you have installed).
 
 <pre>
-$ cd $GODIR/src/crypto/sha1
+$ cd $GOROOT/src/crypto/sha1
 $ [make changes...]
-$ $GODIR/bin/go test .
+$ $GOROOT/bin/go test .
 </pre>
 </li>
 
@@ -1142,12 +1190,12 @@ by <code>go</code> <code>build</code> to compile each single package).
 After that, you will want to test it by compiling or running something.
 
 <pre>
-$ cd $GODIR/src
+$ cd $GOROOT/src
 $ [make changes...]
-$ $GODIR/bin/go install cmd/compile
-$ $GODIR/bin/go build [something...]   # test the new compiler
-$ $GODIR/bin/go run [something...]     # test the new compiler
-$ $GODIR/bin/go test [something...]    # test the new compiler
+$ $GOROOT/bin/go install cmd/compile
+$ $GOROOT/bin/go build [something...]   # test the new compiler
+$ $GOROOT/bin/go run [something...]     # test the new compiler
+$ $GOROOT/bin/go test [something...]    # test the new compiler
 </pre>
 
 The same applies to other internal tools of the Go tool chain,
@@ -1159,14 +1207,13 @@ the built Go binary to test it.
 
 <li>
 In addition to the standard per-package tests, there is a top-level
-test suite in <code>$GODIR/test</code> that contains
+test suite in <code>$GOROOT/test</code> that contains
 several black-box and regression tests.
 The test suite is run
 by <code>all.bash</code> but you can also run it manually:
 
 <pre>
-$ cd $GODIR/test
-$ $GODIR/bin/go run run.go
+$ $GOROOT/bin/go test cmd/internal/testdir
 </pre>
 </ul>
 
@@ -1217,10 +1264,11 @@ $ git codereview sync
 As part of the review process reviewers can propose changes directly (in the
 GitHub workflow this would be someone else attaching commits to a pull request).
 
-You can import these changes proposed by someone else into your local Git repository.
-On the Gerrit review page, click the "Download ▼" link in the upper right
-corner, copy the "Checkout" command and run it from your local Git repo.
-It will look something like this:
+Gerrit provides access to commands that will help you import changes proposed
+by another developer so you can review/test them locally. From the Gerrit page
+for the CL you want to import, open the "⋮" menu, click the "Download patch" link.
+Depending on your preferred git workflow, choose the appropriate command. The options
+will look something like this:
 </p>
 
 <pre>
@@ -1291,4 +1339,10 @@ $ git codereview mail HEAD
 <p>
 Make sure to explicitly specify <code>HEAD</code>, which is usually not required when sending
 single changes. More details can be found in the <a href="https://pkg.go.dev/golang.org/x/review/git-codereview?tab=doc#hdr-Multiple_Commit_Work_Branches">git-codereview documentation</a>.
+</p>
+
+<h3 id="minor_releases">Minor Releases</h3>
+
+<p>
+If you want to make a change to a release branch for backporting, see <a href="/wiki/MinorReleases">Minor Releases</a>.
 </p>

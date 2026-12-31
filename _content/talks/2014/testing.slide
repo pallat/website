@@ -81,7 +81,7 @@ The `go` tool can report test coverage statistics.
 	coverage: 96.4% of statements
 	ok  	strings	0.692s
 
-The `go` tool can generate coverage profiles that may be intepreted by the `cover` tool.
+The `go` tool can generate coverage profiles that may be interpreted by the `cover` tool.
 
 	$ go test -coverprofile=cover.out
 	$ go tool cover -func=cover.out
@@ -251,9 +251,9 @@ To test this code, we invoke the test binary itself as a subprocess:
 
 * More information
 
-.link http://golang.org/pkg/testing/
+.link /pkg/testing/ go.dev/pkg/testing/
 
-.link http://golang.org/cmd/go/
+.link /cmd/go/ go.dev/cmd/go/
 
-.link http://golang.org
+.link / go.dev
 

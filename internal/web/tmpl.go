@@ -6,16 +6,14 @@ package web
 
 import (
 	"fmt"
+	"html/template"
 	"io/fs"
 	"path"
 	"reflect"
 	"sort"
 	"strings"
 
-	stdtemplate "html/template"
-
 	"golang.org/x/tools/present"
-	"golang.org/x/website/internal/backport/html/template"
 	"gopkg.in/yaml.v3"
 )
 
@@ -30,8 +28,6 @@ func toString(x interface{}) string {
 	case string:
 		return x
 	case template.HTML:
-		return string(x)
-	case stdtemplate.HTML:
 		return string(x)
 	case nil:
 		return ""
@@ -81,11 +77,6 @@ func markdown(data interface{}) (template.HTML, error) {
 		h = template.HTML(strings.TrimSpace(s[len("<p>") : len(s)-len("</p>")]))
 	}
 	return h, nil
-}
-
-func (site *siteDir) readfile(name string) (string, error) {
-	data, err := site.readFile(site.dir, name)
-	return string(data), err
 }
 
 // page returns the page params for the page with a given url u.
@@ -172,4 +163,9 @@ func yamlFn(s string) (interface{}, error) {
 
 func presentStyle(s string) template.HTML {
 	return template.HTML(present.Style(s))
+}
+
+func mapContains(m map[string]any, k string) bool {
+	_, ok := m[k]
+	return ok
 }

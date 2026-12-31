@@ -47,34 +47,36 @@ argument is passed to a `TestXxx` function.
 Below is an example of a fuzz test that’s testing the behavior of the [net/url
 package](https://pkg.go.dev/net/url#ParseQuery).
 
-	//go:build go1.18
-	// +build go1.18
+```go
+//go:build go1.18
+// +build go1.18
 
-	package fuzz
+package fuzz
 
-	import (
-		"net/url"
-		"reflect"
-		"testing"
-	)
+import (
+	"net/url"
+	"reflect"
+	"testing"
+)
 
-	func FuzzParseQuery(f *testing.F) {
-		f.Add("x=1&y=2")
-		f.Fuzz(func(t *testing.T, queryStr string) {
-			query, err := url.ParseQuery(queryStr)
-			if err != nil {
-				t.Skip()
-			}
-			queryStr2 := query.Encode()
-			query2, err := url.ParseQuery(queryStr2)
-			if err != nil {
-				t.Fatalf("ParseQuery failed to decode a valid encoded query %s: %v", queryStr2, err)
-			}
-			if !reflect.DeepEqual(query, query2) {
-				t.Errorf("ParseQuery gave different query after being encoded\nbefore: %v\nafter: %v", query, query2)
-			}
-		})
-	}
+func FuzzParseQuery(f *testing.F) {
+	f.Add("x=1&y=2")
+	f.Fuzz(func(t *testing.T, queryStr string) {
+		query, err := url.ParseQuery(queryStr)
+		if err != nil {
+			t.Skip()
+		}
+		queryStr2 := query.Encode()
+		query2, err := url.ParseQuery(queryStr2)
+		if err != nil {
+			t.Fatalf("ParseQuery failed to decode a valid encoded query %s: %v", queryStr2, err)
+		}
+		if !reflect.DeepEqual(query, query2) {
+			t.Errorf("ParseQuery gave different query after being encoded\nbefore: %v\nafter: %v", query, query2)
+		}
+	})
+}
+```
 
 You can read more about fuzzing at pkg.go.dev, including [an overview
 of fuzzing with Go](https://pkg.go.dev/testing@master#hdr-Fuzzing) and the
@@ -97,7 +99,7 @@ testflag` if you want more information.
 Also be aware that the fuzzing engine writes values that expand test coverage to
 a fuzz cache directory within `$GOCACHE/fuzz` while it runs. There is currently
 no limit to the number of files or total bytes that may be written to the fuzz
-cache, so it may occupy a large amount of storage (ie. several GBs). You can
+cache, so it may occupy a large amount of storage (i.e. several GBs). You can
 clear the fuzz cache by running `gotip clean -fuzzcache`.
 
 ## What’s next?
@@ -105,7 +107,7 @@ clear the fuzz cache by running `gotip clean -fuzzcache`.
 This feature will become available starting in Go 1.18.
 
 If you experience any problems or have an idea for a feature, please [file an
-issue](https://github.com/golang/go/issues/new/?&labels=fuzz).
+issue](/issue/new/?&labels=fuzz).
 
 For discussion and general feedback about the feature, you can also participate
 in the [#fuzzing channel](https://gophers.slack.com/archives/CH5KV1AKE) in

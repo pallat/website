@@ -166,7 +166,7 @@ Go guarantees that the following strings won't be used in package names.
 
 - `test` -- You can use `test` as a module path prefix for a module whose code
     is designed to locally test functions in another module.
-    
+
     Use the `test` path prefix for modules that are created as part of a test.
     For example, your test itself might run `go mod init test` and then set up
     that module in some particular way in order to test with a Go source code
@@ -250,7 +250,7 @@ command](/ref/mod#go-get):
     ```
 
 The following go.mod file `require` directive example (see the [go.mod
-reference]/doc/modules/gomod-ref) for more) illustrates how to require a specific version
+reference](/doc/modules/gomod-ref) for more) illustrates how to require a specific version
 number:
 
 ```
@@ -357,7 +357,7 @@ directory.
 ```
 module example.com/mymodule
 
-go 1.16
+go 1.23.0
 
 require example.com/theirmodule v0.0.0-unpublished
 
@@ -370,13 +370,17 @@ to ensure that requirements described by the file remain consistent:
 
 ```
 $ go mod edit -replace=example.com/theirmodule@v0.0.0-unpublished=../theirmodule
-$ go get -d example.com/theirmodule@v0.0.0-unpublished
+$ go get example.com/theirmodule@v0.0.0-unpublished
 ```
 
 **Note:** When you use the replace directive, Go tools don't authenticate
 external modules as described in [Adding a dependency](#adding_dependency).
 
 For more about version numbers, see [Module version numbering](/doc/modules/version-numbers).
+
+Go 1.18 adds [workspace mode](/blog/get-familiar-with-workspaces) to Go, which
+lets you work on multiple modules simultaneously. See [Tutorial: Getting started
+with multi-module workspaces](/doc/tutorial/workspaces).
 
 ### Requiring external module code from your own repository fork {#external_fork}
 
@@ -404,7 +408,7 @@ module's own repository.
 ```
 module example.com/mymodule
 
-go 1.16
+go 1.23.0
 
 require example.com/theirmodule v1.2.3
 
@@ -477,6 +481,70 @@ $ go get example.com/theirmodule@none
 The `go get` command will also downgrade or remove other dependencies that
 depend on the removed module.
 
+## Tool dependencies {#tools}
+
+Tool dependencies let you manage developer tools that are written in Go and used
+when working on your module. For example, you might use
+[`stringer`](https://pkg.go.dev/golang.org/x/tools/cmd/stringer) with [`go
+generate`](/blog/generate), or a specific linter or formatter as part of
+preparing your change for submission.
+
+In Go 1.24 and above, you can add a tool dependency with:
+
+```
+$ go get -tool golang.org/x/tools/cmd/stringer
+```
+
+This will add a [`tool` directive](/ref/mod/#go-mod-file-tool) to your `go.mod` file, and ensure the
+necessary require directives are present. Once this directive is added you can
+run the tool by passing the last [non-major-version](/ref/mod#major-version-suffixes)
+component of the tool's import path to `go tool`:
+
+```
+$ go tool stringer
+```
+
+In the case that multiple tools share the last path fragment, or the path fragment
+matches one of the tools shipped with the Go distribution, you must pass the full
+package path instead:
+
+```
+$ go tool golang.org/x/tools/cmd/stringer
+```
+
+To see a list of all tools currently available, run `go tool` with no arguments:
+
+```
+$ go tool
+```
+
+You can manually add a `tool` directive to your `go.mod`, but you must ensure
+that there is a `require` directive for the module that defines the tool. The
+easiest way to add any missing `require` directives is to run:
+
+```
+$ go mod tidy
+```
+
+Requirements needed to satisfy tool dependencies behave like any other
+requirements in your [module graph](/ref/mod#glos-module-graph). They
+participate in [minimal version selection](/ref/mod#minimal-version-selection)
+and respect `require`, `replace` and `exclude` directives. Due to module
+pruning, when you depend on a module that itself has a tool dependency,
+requirements that exist just to satisfy that tool dependency do not usually
+become requirements of your module.
+
+The `tool` [meta-pattern](/cmd/go#hdr-Package_lists_and_patterns) provides a way to perform operations on all
+tools simultaneously. For example you can upgrade all tools with `go get tool`,
+which is equivalent to `go get tool@upgrade`, or install them all to $GOBIN
+with `go install tool`.
+
+In Go versions before 1.24, you can achieve something similar to a `tool`
+directive by adding a blank import to a go file within the module that is
+excluded from the build using [build
+constraints](/pkg/go/build/#hdr-Build_Constraints). If you do this, you can then
+use `go run` with the full package path to run the tool.
+
 ## Specifying a module proxy server {#proxy_server}
 
 When you use Go tools to work with modules, the tools by default download
@@ -523,8 +591,8 @@ with either a comma or a pipe.
 
 Go modules are frequently developed and distributed on version control servers
 and module proxies that aren’t available on the public internet. You can set the
-`GOPRIVATE` environment variables. You can set the `GOPRIVATE` environment variable
-to configure the `go` command to download and build modules from private sources.
+`GOPRIVATE` environment variable to configure the `go` command
+to download and build modules from private sources.
 Then the go command can download and build modules from private sources.
 
 The `GOPRIVATE` or `GONOPROXY` environment variables may be set to lists of glob

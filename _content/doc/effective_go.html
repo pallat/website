@@ -1,13 +1,24 @@
 <!--{
 	"Title": "Effective Go",
-	"Template": true
+	"Template": true,
+	"Breadcrumb": true
 }-->
+
+<div class="Note">
+<strong>Note:</strong> This document was written for Go's release in 2009 and
+is not actively updated. While it remains a good guide for using the core language,
+it does not cover significant changes to the language (generics), ecosystem (modules),
+or libraries added since. See <a href="/issue/28782">issue 28782</a> for context.
+For a complete list of changes,
+see the <a href="/doc/devel/release">release notes</a>.
+</div>
 
 <h2 id="introduction">Introduction</h2>
 
 <p>
-Go is a new language.  Although it borrows ideas from
-existing languages,
+Go is an open-source programming language that focuses on simplicity, reliability,
+and efficiency, specifically designed to make it easy to build software at scale.
+Although it borrows ideas from existing languages,
 it has unusual properties that make effective Go programs
 different in character from programs written in its relatives.
 A straightforward translation of a C++ or Java program into Go
@@ -34,6 +45,8 @@ all of which you
 should read first.
 </p>
 
+
+
 <h3 id="examples">Examples</h3>
 
 <p>
@@ -43,8 +56,8 @@ only as the core library but also as examples of how to
 use the language.
 Moreover, many of the packages contain working, self-contained
 executable examples you can run directly from the
-<a href="https://golang.org">golang.org</a> web site, such as
-<a href="/pkg/strings/#example_Map">this one</a> (if
+<a href="/">go.dev</a> web site, such as
+<a href="/pkg/strings/#example-Map">this one</a> (if
 necessary, click on the word "Example" to open it up).
 If you have a question about how to approach a problem or how something
 might be implemented, the documentation, code and examples in the
@@ -151,157 +164,11 @@ are useful within an expression or to disable large swaths of code.
 </p>
 
 <p>
-The program—and web server—<code>godoc</code> processes
-Go source files to extract documentation about the contents of the
-package.
 Comments that appear before top-level declarations, with no intervening newlines,
-are extracted along with the declaration to serve as explanatory text for the item.
-The nature and style of these comments determine the
-quality of the documentation <code>godoc</code> produces.
+are considered to document the declaration itself.
+These “doc comments” are the primary documentation for a given Go package or command.
+For more about doc comments, see “<a href="/doc/comment">Go Doc Comments</a>”.
 </p>
-
-<p>
-Every package should have a <i>package comment</i>, a block
-comment preceding the package clause.
-For multi-file packages, the package comment only needs to be
-present in one file, and any one will do.
-The package comment should introduce the package and
-provide information relevant to the package as a whole.
-It will appear first on the <code>godoc</code> page and
-should set up the detailed documentation that follows.
-</p>
-
-<pre>
-/*
-Package regexp implements a simple library for regular expressions.
-
-The syntax of the regular expressions accepted is:
-
-    regexp:
-        concatenation { '|' concatenation }
-    concatenation:
-        { closure }
-    closure:
-        term [ '*' | '+' | '?' ]
-    term:
-        '^'
-        '$'
-        '.'
-        character
-        '[' [ '^' ] character-ranges ']'
-        '(' regexp ')'
-*/
-package regexp
-</pre>
-
-<p>
-If the package is simple, the package comment can be brief.
-</p>
-
-<pre>
-// Package path implements utility routines for
-// manipulating slash-separated filename paths.
-</pre>
-
-<p>
-Comments do not need extra formatting such as banners of stars.
-The generated output may not even be presented in a fixed-width font, so don't depend
-on spacing for alignment&mdash;<code>godoc</code>, like <code>gofmt</code>,
-takes care of that.
-The comments are uninterpreted plain text, so HTML and other
-annotations such as <code>_this_</code> will reproduce <i>verbatim</i> and should
-not be used.
-One adjustment <code>godoc</code> does do is to display indented
-text in a fixed-width font, suitable for program snippets.
-The package comment for the
-<a href="/pkg/fmt/"><code>fmt</code> package</a> uses this to good effect.
-</p>
-
-<p>
-Depending on the context, <code>godoc</code> might not even
-reformat comments, so make sure they look good straight up:
-use correct spelling, punctuation, and sentence structure,
-fold long lines, and so on.
-</p>
-
-<p>
-Inside a package, any comment immediately preceding a top-level declaration
-serves as a <i>doc comment</i> for that declaration.
-Every exported (capitalized) name in a program should
-have a doc comment.
-</p>
-
-<p>
-Doc comments work best as complete sentences, which allow
-a wide variety of automated presentations.
-The first sentence should be a one-sentence summary that
-starts with the name being declared.
-</p>
-
-<pre>
-// Compile parses a regular expression and returns, if successful,
-// a Regexp that can be used to match against text.
-func Compile(str string) (*Regexp, error) {
-</pre>
-
-<p>
-If every doc comment begins with the name of the item it describes,
-you can use the <a href="/cmd/go/#hdr-Show_documentation_for_package_or_symbol">doc</a>
-subcommand of the <a href="/cmd/go/">go</a> tool
-and run the output through <code>grep</code>.
-Imagine you couldn't remember the name "Compile" but were looking for
-the parsing function for regular expressions, so you ran
-the command,
-</p>
-
-<pre>
-$ go doc -all regexp | grep -i parse
-</pre>
-
-<p>
-If all the doc comments in the package began, "This function...", <code>grep</code>
-wouldn't help you remember the name. But because the package starts each
-doc comment with the name, you'd see something like this,
-which recalls the word you're looking for.
-</p>
-
-<pre>
-$ go doc -all regexp | grep -i parse
-    Compile parses a regular expression and returns, if successful, a Regexp
-    MustCompile is like Compile but panics if the expression cannot be parsed.
-    parsed. It simplifies safe initialization of global variables holding
-$
-</pre>
-
-<p>
-Go's declaration syntax allows grouping of declarations.
-A single doc comment can introduce a group of related constants or variables.
-Since the whole declaration is presented, such a comment can often be perfunctory.
-</p>
-
-<pre>
-// Error codes returned by failures to parse an expression.
-var (
-    ErrInternal      = errors.New("regexp: internal error")
-    ErrUnmatchedLpar = errors.New("regexp: unmatched '('")
-    ErrUnmatchedRpar = errors.New("regexp: unmatched ')'")
-    ...
-)
-</pre>
-
-<p>
-Grouping can also indicate relationships between items,
-such as the fact that a set of variables is protected by a mutex.
-</p>
-
-<pre>
-var (
-    countLock   sync.Mutex
-    inputCount  uint32
-    outputCount uint32
-    errorCount  uint32
-)
-</pre>
 
 <h2 id="names">Names</h2>
 
@@ -797,27 +664,27 @@ This example shows both uses.
 
 <pre>
 Loop:
-	for n := 0; n &lt; len(src); n += size {
-		switch {
-		case src[n] &lt; sizeOne:
-			if validateOnly {
-				break
-			}
-			size = 1
-			update(src[n])
+    for n := 0; n &lt; len(src); n += size {
+        switch {
+        case src[n] &lt; sizeOne:
+            if validateOnly {
+                break
+            }
+            size = 1
+            update(src[n])
 
-		case src[n] &lt; sizeTwo:
-			if n+1 &gt;= len(src) {
-				err = errShortInput
-				break Loop
-			}
-			if validateOnly {
-				break
-			}
-			size = 2
-			update(src[n] + src[n+1]&lt;&lt;shift)
-		}
-	}
+        case src[n] &lt; sizeTwo:
+            if n+1 &gt;= len(src) {
+                err = errShortInput
+                break Loop
+            }
+            if validateOnly {
+                break
+            }
+            size = 2
+            update(src[n] + src[n+1]&lt;&lt;shift)
+        }
+    }
 </pre>
 
 <p>
@@ -1133,10 +1000,17 @@ It's a built-in function that allocates memory, but unlike its namesakes
 in some other languages it does not <em>initialize</em> the memory,
 it only <em>zeros</em> it.
 That is,
-<code>new(T)</code> allocates zeroed storage for a new item of type
+<code>new(T)</code> allocates zeroed storage for a new variable of type
 <code>T</code> and returns its address, a value of type <code>*T</code>.
 In Go terminology, it returns a pointer to a newly allocated zero value of type
 <code>T</code>.
+</p>
+
+<p>
+Starting with Go 1.26, <code>new</code> also accepts an (value) expression as
+an argument, which specifies the initial value of the variable.
+For example, <code>new(int64(300))</code> allocates a new variable of type <code>int64</code>,
+initialized to 300, and returns its address.
 </p>
 
 <p>
@@ -1198,7 +1072,7 @@ func NewFile(fd int, name string) *File {
 </pre>
 
 <p>
-There's a lot of boiler plate in there.  We can simplify it
+There's a lot of boilerplate in there.  We can simplify it
 using a <i>composite literal</i>, which is
 an expression that creates a
 new instance each time it is evaluated.
@@ -1472,9 +1346,9 @@ example: each line has an independent length.
 
 <pre>
 text := LinesOfText{
-	[]byte("Now is the time"),
-	[]byte("for all good gophers"),
-	[]byte("to bring some fun to the party."),
+    []byte("Now is the time"),
+    []byte("for all good gophers"),
+    []byte("to bring some fun to the party."),
 }
 </pre>
 
@@ -1497,7 +1371,7 @@ First, a line at a time:
 picture := make([][]uint8, YSize) // One row per unit of y.
 // Loop over the rows, allocating the slice for each row.
 for i := range picture {
-	picture[i] = make([]uint8, XSize)
+    picture[i] = make([]uint8, XSize)
 }
 </pre>
 
@@ -1512,7 +1386,7 @@ picture := make([][]uint8, YSize) // One row per unit of y.
 pixels := make([]uint8, XSize*YSize) // Has type []uint8 even though picture is [][]uint8.
 // Loop over the rows, slicing each row from the front of the remaining pixels slice.
 for i := range picture {
-	picture[i], pixels = pixels[:XSize], pixels[XSize:]
+    picture[i], pixels = pixels[:XSize], pixels[XSize:]
 }
 </pre>
 
@@ -2441,7 +2315,7 @@ func ArgServer(w http.ResponseWriter, req *http.Request) {
 }
 </pre>
 <p>
-<code>ArgServer</code> now has same signature as <code>HandlerFunc</code>,
+<code>ArgServer</code> now has the same signature as <code>HandlerFunc</code>,
 so it can be converted to that type to access its methods,
 just as we converted <code>Sequence</code> to <code>IntSlice</code>
 to access <code>IntSlice.Sort</code>.
@@ -2502,7 +2376,7 @@ use the blank identifier to discard the irrelevant value.
 
 <pre>
 if _, err := os.Stat(path); os.IsNotExist(err) {
-	fmt.Printf("%s does not exist\n", path)
+    fmt.Printf("%s does not exist\n", path)
 }
 </pre>
 
@@ -2997,8 +2871,7 @@ every incoming request, even though only <code>MaxOutstanding</code>
 of them can run at any moment.
 As a result, the program can consume unlimited resources if the requests come in too fast.
 We can address that deficiency by changing <code>Serve</code> to
-gate the creation of the goroutines.
-Here's an obvious solution, but beware it has a bug we'll fix subsequently:
+gate the creation of the goroutines:
 </p>
 
 <pre>
@@ -3006,69 +2879,20 @@ func Serve(queue chan *Request) {
     for req := range queue {
         sem &lt;- 1
         go func() {
-            process(req) // Buggy; see explanation below.
+            process(req)
             &lt;-sem
         }()
     }
 }</pre>
 
 <p>
-The bug is that in a Go <code>for</code> loop, the loop variable
-is reused for each iteration, so the <code>req</code>
+(Note that in Go versions before 1.22 this code has a bug: the loop
 variable is shared across all goroutines.
-That's not what we want.
-We need to make sure that <code>req</code> is unique for each goroutine.
-Here's one way to do that, passing the value of <code>req</code> as an argument
-to the closure in the goroutine:
-</p>
-
-<pre>
-func Serve(queue chan *Request) {
-    for req := range queue {
-        sem &lt;- 1
-        go func(req *Request) {
-            process(req)
-            &lt;-sem
-        }(req)
-    }
-}</pre>
-
-<p>
-Compare this version with the previous to see the difference in how
-the closure is declared and run.
-Another solution is just to create a new variable with the same
-name, as in this example:
-</p>
-
-<pre>
-func Serve(queue chan *Request) {
-    for req := range queue {
-        req := req // Create new instance of req for the goroutine.
-        sem &lt;- 1
-        go func() {
-            process(req)
-            &lt;-sem
-        }()
-    }
-}</pre>
-
-<p>
-It may seem odd to write
-</p>
-
-<pre>
-req := req
-</pre>
-
-<p>
-but it's legal and idiomatic in Go to do this.
-You get a fresh version of the variable with the same name, deliberately
-shadowing the loop variable locally but unique to each goroutine.
+See the <a href="/wiki/LoopvarExperiment">Go wiki</a> for details.)
 </p>
 
 <p>
-Going back to the general problem of writing the server,
-another approach that manages resources well is to start a fixed
+Another approach that manages resources well is to start a fixed
 number of <code>handle</code> goroutines all reading from the request
 channel.
 The number of goroutines limits the number of simultaneous
@@ -3225,7 +3049,7 @@ Although the concurrency features of Go can make some problems easy
 to structure as parallel computations, Go is a concurrent language,
 not a parallel one, and not all parallelization problems fit Go's model.
 For a discussion of the distinction, see the talk cited in
-<a href="https://blog.golang.org/2013/01/concurrency-is-not-parallelism.html">this
+<a href="/blog/concurrency-is-not-parallelism">this
 blog post</a>.
 
 <h3 id="leaky_buffer">A leaky buffer</h3>

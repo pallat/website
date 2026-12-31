@@ -34,7 +34,7 @@ look up data by a unique ID. If multiple rows are returned by the query, the
 `Scan` method discards all but the first.
 
 `QueryRowContext` works like `QueryRow` but with a `context.Context` argument.
-For more, see [Cancelling in-progress operations](/doc/database/cancel-operations).
+For more, see [Canceling in-progress operations](/doc/database/cancel-operations).
 
 The following example uses a query to find out if there's enough inventory to
 support a purchase. The SQL statement returns `true` if there's enough, `false`
@@ -50,7 +50,7 @@ func canPurchase(id int, quantity int) (bool, error) {
 		if err == sql.ErrNoRows {
 			return false, fmt.Errorf("canPurchase %d: unknown album", id)
 		}
-		return false, fmt.Errorf("canPurchase %d: %v", id)
+		return false, fmt.Errorf("canPurchase %d: %v", id, err)
 	}
 	return enough, nil
 }
@@ -122,7 +122,7 @@ rows using [`Rows.Next`](https://pkg.go.dev/database/sql#Rows.Next). Each
 iteration calls `Scan` to copy column values into variables. 
 
 `QueryContext` works like `Query` but with a `context.Context` argument. For
-more, see [Cancelling in-progress operations](/doc/database/cancel-operations).
+more, see [Canceling in-progress operations](/doc/database/cancel-operations).
 
 The following example executes a query to return the albums by a specified
 artist. The albums are returned in an `sql.Rows`. The code uses
@@ -147,7 +147,7 @@ func albumsByArtist(artist string) ([]Album, error) {
 			&alb.Price, &alb.Quantity); err != nil {
 			return albums, err
 		}
-		albums = append(albums, album)
+		albums = append(albums, alb)
 	}
 	if err = rows.Err(); err != nil {
 		return albums, err

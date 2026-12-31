@@ -1,3 +1,4 @@
+//go:build OMIT
 // +build OMIT
 
 // The server program issues Google search requests and demonstrates the use of
@@ -87,7 +88,7 @@ func handleSearch(w http.ResponseWriter, req *http.Request) {
 
 var resultsTemplate = template.Must(template.New("results").Parse(`
 <html>
-<head/>
+<head></head>
 <body>
   <ol>
   {{range .Results}}

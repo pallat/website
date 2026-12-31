@@ -31,7 +31,7 @@ https://golang.org
 
 นี่คือตัวอย่างให้เราเห็น type `MyFloat` ที่มีเมธอด `Abs`
 
-คุณสามาถสร้างเมธอดและรับ receiver ที่เป็น type ใดก็ได้ภายในแพ็คเกจเดียวกันเท่านั้น
+คุณสามารถสร้างเมธอดและรับ receiver ที่เป็น type ใดก็ได้ภายในแพ็คเกจเดียวกันเท่านั้น
 คุณไม่สามารถสร้างเมธอดและรับ receiver ของ type ที่อยู่แพ็คเกจอื่นได้
 (รวมถึง type ที่ built-in อย่างเช่น `int` ก็ไม่ได้เช่นกัน)
 
@@ -124,15 +124,15 @@ https://golang.org
 
 ข้อแรก เพราะมันจะทำให้เมธอดสามารถแก้ไขค่าที่ receiver ชี้อยู่ได้
 
-ข้อสอง เพื่อป้องกันการก๊อปปี้ค่า ในทุกๆ ทั้งที่เรียกใช้เมธอด
+ข้อสอง เพื่อป้องกันการก๊อปปี้ค่าในทุก ๆ ครั้งที่เรียกใช้เมธอด
 นี่จะช่วยเพิ่มประสิทธิภาพเมื่อต้องทำงานกับ struct ขนาดใหญ่ ดังตัวอย่าง
 
 ในตัวอย่างนี้ ทั้ง `Scale` และ `Abs` รับ receiver เป็น `*Vertex` เข้ามาทั้งคู่
-ทั้งๆ ที่เมธอด `Abs` ไม่ได้ต้องการแก้ไขค่าใน receiver แต่อย่างใด
+ทั้ง ๆ ที่เมธอด `Abs` ไม่ได้ต้องการแก้ไขค่าใน receiver แต่อย่างใด
 
-โดยทั่วไป ทุกๆ เมธอดใน type เดียวกันจะรับ receiver มาอย่างใดอย่างหนึ่งไม่ว่าจะรับมาเป็นค่าธรรมดาหรือพอยเตอร์
+โดยทั่วไป ทุก ๆ เมธอดใน type เดียวกันจะรับ receiver มาอย่างใดอย่างหนึ่งไม่ว่าจะรับมาเป็นค่าธรรมดาหรือพอยเตอร์
 แต่มักจะเลือกรับมาในรูปแบบเดียวกัน
-(เราะจะได้เห็นว่าทำไมจึงเป็นเช่นนั้นในอีกไม่กี่หน้าต่อจากนี้)
+(เราจะเห็นว่าทำไมจึงเป็นเช่นนั้นในอีกไม่กี่หน้าต่อจากนี้)
 
 .play methods/methods-with-pointer-receivers.go
 
@@ -179,7 +179,7 @@ value ใน interface จะเก็บค่า ค่าหนึ่งต�
 แต่ใน Go เราจะมีวิธีเขียนเพื่อจัดการสิ่งนี้ให้สวยๆ กันเป็นปกติอยู่แล้ว เมื่อรับ receiver มาเป็นพอยเตอร์
 (เหมือนอย่างที่เมธอด `M` ทำในตัวอย่างนี้)
 
-อีกเรื่องที่ควรรู้คือ แม้ว่าค่า value ใน interfae จะถือค่า nil ของ ค่าอะไรไว้ก็แล้วแต่ แต่ตัวมันเองนั้นไม่ได้เป็น nil ไปด้วยนะ
+อีกเรื่องที่ควรรู้คือ แม้ว่าค่า value ใน interface จะถือค่า nil ของอะไรไว้ก็แล้วแต่ แต่ตัวมันเองนั้นไม่ได้เป็น nil ไปด้วยนะ
 
 .play methods/interface-values-with-nil.go
 
@@ -198,11 +198,13 @@ type ที่สร้างจาก interface สามารถที่จ�
 
 	interface{}
 
-empty interface จะถึงค่าของ type อะไรก็ได้ทั้งนั้น
+empty interface จะเก็บค่าของ type อะไรก็ได้ทั้งนั้น
 (เพราะอย่างน้อยสุดทุก type ก็มีเมธอดอยู่ศูนย์ตัวเป็นทุนเดิมอยู่แล้ว)
 
-empty interface มักจะถูกใช้กับโค้ดที่ต้องการจัดการกับค่าที่ไม่รู้ type
-ตัวอย่างเช่น `fmt.Print` ที่รับอากิวเม้นต์หลายๆ ตัวเข้ามาเป็น `interface{}`
+`any` เป็น alias ของ `interface{}` ซึ่งทั้งสองอย่างนี้ใช้แทนกันได้อย่างสมบูรณ์
+
+empty interface มักถูกใช้กับโค้ดที่ต้องการจัดการกับค่าที่ไม่รู้ type
+ตัวอย่างเช่น `fmt.Print` ที่รับอาร์กิวเมนต์กี่ตัวก็ได้ที่เป็น type `any`
 
 .play methods/empty-interface.go
 
@@ -218,8 +220,7 @@ _type_assertion_ คือการเจาะเข้าไปที่ value
 แต่ถ้า `i` ไม่ได้ถือครอง `T` อยู่จริง กระบวนการนี้อาจจะก่อให้เกิดการ panic
 
 การ _ทดสอบ_ ว่า ค่าใน interface นี้ถือ type นี้อยู่จริงหรือไม่
-ทำได้โดย type assertion ซึ่งจะสามารถคืนค่าที่สอง: เป็นค่านิพจน์ ที่รายงานผลของการทำ assertion
-ว่าสำเร็จหรือไม่ออกมา
+ทำได้โดย type assertion ซึ่งสามารถคืนค่าที่สองเป็นค่า boolean เพื่อรายงานผลของการทำ assertion ว่าสำเร็จหรือไม่
 
 	t, ok := i.(T)
 
@@ -227,7 +228,7 @@ _type_assertion_ คือการเจาะเข้าไปที่ value
 
 แต่ถ้าไม่ใช่ `ok` จะเป็น false และ `t` ก็จะกลายเป็น zero value ของ type `T` แทน
 
-สักเกตได้ว่า ท่านี้จะมีความคล้ายกับที่เราเคยได้อ่านจากเรื่อง map
+สังเกตได้ว่า ท่านี้จะมีความคล้ายกับที่เราเคยได้อ่านจากเรื่อง map
 
 .play methods/type-assertions.go
 
@@ -261,7 +262,7 @@ type switch มีความคล้ายกับ switch ปกติ เ�
 
 * Stringers
 
-มี interface ตัวหนึ่งที่ถูกใช้อย่างแพร่หลาย มันคือ [[//golang.org/pkg/fmt/#Stringer][`Stringer`]] ที่ถูกกำหนดขึ้นโดยแพ็คเกจ [[//golang.org/pkg/fmt/][`fmt`]]
+มี interface ตัวหนึ่งที่ถูกใช้อย่างแพร่หลาย มันคือ [[https://go.dev/pkg/fmt/#Stringer][`Stringer`]] ที่ถูกกำหนดขึ้นโดยแพ็คเกจ [[https://go.dev/pkg/fmt/][`fmt`]]
 
 	type Stringer interface {
 		String() string
@@ -302,13 +303,13 @@ type `error` เป็น interface ที่ถูก บิวต์อิน�
 	}
 	fmt.Println("Converted integer:", i)
 
-`error` ที่เป็น nil แปลว่ามันสำเร็จ ส่วน `error` ที่มีเป็น nil แปลว่ามีความผิดพลาดเกิดขึ้น
+`error` ที่เป็น `nil` แปลว่าทำงานสำเร็จ ส่วน `error` ที่ไม่เป็น `nil` แปลว่ามีความผิดพลาดเกิดขึ้น
 
 .play methods/errors.go
 
 * Exercise: Errors
 
-ไปลอกฟังก์ชั่น `Sqrt` ของคุณมาจาก [[/flowcontrol/8][earlier exercise]] แล้วแก้มันให้คืนค่า `error` ออกมา
+ไปลอกฟังก์ชัน `Sqrt` ของคุณมาจาก [[/flowcontrol/8][earlier exercise]] แล้วแก้ให้คืนค่า `error` ออกมา
 
 `Sqrt` ควรจะคืนค่า error ที่ไม่เป็น nil ออกมาถ้าให้ตัวเลขที่เป็นลบเข้าไป เนื่องจากมันไม่รองรับจำนวนเชิงซ้อน
 
@@ -343,7 +344,7 @@ interface `io.Reader` มีเมธอดที่ชื่อ `Read`:
 `Read` จะดึงข้อมูลจาก slice ของ byte ที่ให้มา และคืน จำนวนของไบต์ที่ดึงออกไปได้ พร้อมกับ error
 มันจะคืน error ออกมาเป็น `io.EOF` เมื่อข้อมูลหมดแล้ว
 
-โค้ดตัวอย่างนี้ สร้าง [[//golang.org/pkg/strings/#Reader][`strings.Reader`]]
+โค้ดตัวอย่างนี้สร้าง [[https://go.dev/pkg/strings/#Reader][`strings.Reader`]]
 ขึ้นมาตัวหนึ่ง และจะดึงข้อมูลออกมาทีละ 8 ไบต์
 
 .play methods/reader.go
@@ -358,7 +359,7 @@ interface `io.Reader` มีเมธอดที่ชื่อ `Read`:
 
 รูปแบบหนึ่งที่ [[https://go.dev/pkg/io/#Reader][io.Reader]] ถูกใช้เป็นประจำ คือการเอาไปหุ้ม `io.Reader` ตัวอื่น เพื่อแก้ไขข้อมูลสตรีมด้วยวิธีการบางอย่าง
 
-ตัวอย่างเช่น ฟังก์ชั่น [[https://go.dev/pkg/compress/gzip/#NewReader][gzip.NewReader]] จะรับเอา `io.Reader` เข้ามา (เป็นสตรีมข้อมูลที่ถูกบีบอัดไว้) และคืนค่า `*gzip.Reader` ออกมาตัวหนึ่งซึ่งเป็น `io.Reader` (เป็นสตรีมของข้อมูลที่คลายการบีบอัด)
+ตัวอย่างเช่น ฟังก์ชัน [[https://go.dev/pkg/compress/gzip/#NewReader][gzip.NewReader]] จะรับเอา `io.Reader` เข้ามา (เป็นสตรีมข้อมูลที่ถูกบีบอัดไว้) และคืนค่า `*gzip.Reader` ออกมาตัวหนึ่งซึ่งเป็น `io.Reader` (เป็นสตรีมของข้อมูลที่คลายการบีบอัด)
 
 มาทำให้ `rot13Reader` เป็น `io.Reader` โดยให้มันอ่านข้อมูลจาก `io.Reader` ตัวหนึ่งและปรับข้อมูลของสตรีมตามการเข้ารหัสอักขระแบบ [[https://en.wikipedia.org/wiki/ROT13][rot13]]
 
@@ -379,13 +380,13 @@ type `rot13Reader` ถูกสร้างไว้ให้คุณแล้�
 		At(x, y int) color.Color
 	}
 
-*จุดสังเกต*: ค่า `Rectangle` ที่ได้มาจากเมธอด `Bounds` นั้นคือ [[https://golang.org/pkg/image/#Rectangle][`image.Rectangle`]]
+*จุดสังเกต*: ค่า `Rectangle` ที่ได้มาจากเมธอด `Bounds` นั้นคือ [[https://go.dev/pkg/image/#Rectangle][`image.Rectangle`]]
 ซึ่งถูกประกาศไว้ในแพ็คเกจ `image`
 
 (ดูรายละเอียดได้ที่ [[https://go.dev/pkg/image/#Image][the documentation]])
 
 type `color.Color` และ `color.Model` ก็เป็น interface เช่นกัน แต่เราจะไม่สนใจมันเพราะได้เตรียม `color.RGBA` และ `color.RGBAModel` ไว้ให้ใช้แล้ว
-และtype interface พวกนี้ถูกกำหนดมาจาก [[https://go.dev/pkg/image/color/][image/color package]]
+และ type interface พวกนี้ถูกกำหนดมาจาก [[https://go.dev/pkg/image/color/][image/color package]]
 
 .play methods/images.go
 
@@ -408,4 +409,4 @@ type `color.Color` และ `color.Model` ก็เป็น interface เช�
 
 คุณเรียนจบบทเรียนนี้แล้ว!
 
-คุณสามารถย้อนกลับไปดูรายการของ [[/list][modules]] เพื่อหาสิ่งที่ต้องการจะเรียนต่อ หรือไปที่ [[javascript:click('.next-page')][next lesson]] ด้วยกันเลย
+คุณสามารถย้อนกลับไปดูรายการของ [[/list][modules]] เพื่อหาสิ่งที่ต้องการเรียนต่อ หรือไปที่ [[javascript:click('.next-page')][บทถัดไป]] ได้เลย

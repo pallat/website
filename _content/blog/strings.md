@@ -9,11 +9,12 @@ tags:
 - runes
 - characters
 summary: How strings work in Go, and how to use them.
+template: true
 ---
 
 ## Introduction
 
-The [previous blog post](https://blog.golang.org/slices) explained how slices
+The [previous blog post](/blog/slices) explained how slices
 work in Go, using a number of examples to illustrate the mechanism behind
 their implementation.
 Building on that background, this post discusses strings in Go.
@@ -41,7 +42,7 @@ Let's start with some basics.
 
 In Go, a string is in effect a read-only slice of bytes.
 If you're at all uncertain about what a slice of bytes is or how it works,
-please read the [previous blog post](https://blog.golang.org/slices);
+please read the [previous blog post](/blog/slices);
 we'll assume here that you have.
 
 It's important to state right up front that a string holds _arbitrary_ bytes.
@@ -188,7 +189,9 @@ The simple fact is: it was created when the source code was written.
 Source code in Go is _defined_ to be UTF-8 text; no other representation is
 allowed. That implies that when, in the source code, we write the text
 
-	`⌘`
+```go
+`⌘`
+```
 
 the text editor used to create the program places the UTF-8 encoding
 of the symbol ⌘ into the source text.
@@ -257,7 +260,9 @@ Moreover, what you might think of as a character constant is called a
 _rune constant_ in Go.
 The type and value of the expression
 
-	'⌘'
+```go
+'⌘'
+```
 
 is `rune` with integer value `0x2318`.
 

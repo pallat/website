@@ -13,10 +13,12 @@ import (
 	"encoding/gob"
 	"encoding/json"
 	"fmt"
+	"go/version"
 	"html"
 	"io"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -41,12 +43,9 @@ func RegisterHandlers(mux *http.ServeMux, site *web.Site, host string, dc *datas
 	s := server{site, dc, gob}
 	mux.HandleFunc(host+"/dl", s.getHandler)
 	mux.HandleFunc(host+"/dl/", s.getHandler) // also serves listHandler
+	mux.HandleFunc(host+"/dl/mod/golang.org/toolchain/@v/", s.toolchainRedirect)
+	mux.HandleFunc(host+"/dl/mod/golang.org/toolchain/@v/list", s.toolchainList)
 	mux.HandleFunc(host+"/dl/upload", s.uploadHandler)
-
-	// NOTE(cbro): this only needs to be run once per project,
-	// and should be behind an admin login.
-	// TODO(cbro): move into a locally-run program? or remove?
-	// mux.HandleFunc("/dl/init", initHandler)
 }
 
 // rootKey is the ancestor of all File entities.
@@ -71,13 +70,47 @@ func (h server) listHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.site.ServePage(w, r, web.Page{
-		"title":  "Downloads",
+		"title":  "All releases",
 		"layout": "dl",
 		"dl":     d,
 	})
 }
 
+// toolchainList serves the toolchain module version list.
+func (h server) toolchainList(w http.ResponseWriter, r *http.Request) {
+	d, err := h.listData(r.Context())
+	if err != nil {
+		log.Printf("ERROR listing downloads: %v", err)
+		http.Error(w, "Could not get module list. Try again in a few minutes.", 500)
+		return
+	}
+
+	var buf bytes.Buffer
+	for _, l := range [][]Release{d.Stable, d.Unstable, d.Archive} {
+		for _, r := range l {
+			for _, f := range r.Files {
+				if f.Kind != "archive" || f.Arch == "bootstrap" {
+					continue
+				}
+				buf.WriteString("v0.0.1-")
+				buf.WriteString(f.Version)
+				buf.WriteString(".")
+				buf.WriteString(f.OS)
+				buf.WriteString("-")
+				arch := f.Arch
+				if arch == "armv6l" {
+					arch = "arm"
+				}
+				buf.WriteString(arch)
+				buf.WriteString("\n")
+			}
+		}
+	}
+	w.Write(buf.Bytes())
+}
+
 // dl.gob was generated 2021-11-08 from the live server data, for offline testing.
+//
 //go:embed dl.gob
 var dlGob []byte
 
@@ -88,6 +121,9 @@ func (h server) listData(ctx context.Context) (*listTemplateData, error) {
 		err := gob.NewDecoder(bytes.NewReader(dlGob)).Decode(&d)
 		if err != nil {
 			return nil, err
+		}
+		if len(d.Stable) > 0 {
+			d.Featured = filesToFeatured(d.Stable[0].Files)
 		}
 		return &d, nil
 	}
@@ -134,7 +170,10 @@ func serveJSON(w http.ResponseWriter, r *http.Request, d *listTemplateData) {
 	var releases []Release
 	switch r.URL.Query().Get("include") {
 	case "all":
-		releases = append(append(d.Stable, d.Archive...), d.Unstable...)
+		releases = append(append(d.Unstable, d.Stable...), d.Archive...)
+		slices.SortFunc(releases, func(a, b Release) int {
+			return version.Compare(b.Version, a.Version)
+		})
 	default:
 		releases = d.Stable
 	}
@@ -246,25 +285,20 @@ func (h server) getHandler(w http.ResponseWriter, r *http.Request) {
 `, html.EscapeString(redirectURL), html.EscapeString(redirectURL))
 }
 
-func (h server) initHandler(w http.ResponseWriter, r *http.Request) {
-	var fileRoot struct {
-		Root string
-	}
-	ctx := r.Context()
-	k := rootKey
-	_, err := h.datastore.RunInTransaction(ctx, func(tx *datastore.Transaction) error {
-		err := tx.Get(k, &fileRoot)
-		if err != nil && err != datastore.ErrNoSuchEntity {
-			return err
-		}
-		_, err = tx.Put(k, &fileRoot)
-		return err
-	}, nil)
-	if err != nil {
-		http.Error(w, err.Error(), 500)
+// toolchainRedirect redirects /dl/mod/golang.org/toolchain/@v/v___ to https://dl.google.com/go/v___.
+func (server) toolchainRedirect(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "GET" && r.Method != "HEAD" && r.Method != "OPTIONS" {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	io.WriteString(w, "OK")
+
+	_, file, _ := strings.Cut(r.URL.Path, "/@v/")
+	if (!strings.HasPrefix(file, "v0.") && !strings.HasPrefix(file, "v1.")) || strings.Contains(file, "/") {
+		http.NotFound(w, r)
+		return
+	}
+
+	http.Redirect(w, r, "https://dl.google.com/go/"+file, http.StatusFound)
 }
 
 func (h server) userKey(c context.Context, user string) string {

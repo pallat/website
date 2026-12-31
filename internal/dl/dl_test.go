@@ -42,6 +42,8 @@ func TestFileOrder(t *testing.T) {
 		{Filename: "go1.16beta1.linux-amd64.tar.gz", Version: "go1.16beta1", OS: "linux", Arch: "amd64", Kind: "archive"},
 		{Filename: "go1.16beta2.linux-amd64.tar.gz", Version: "go1.16beta2", OS: "linux", Arch: "amd64", Kind: "archive"},
 		{Filename: "go1.16rc1.linux-amd64.tar.gz", Version: "go1.16rc1", OS: "linux", Arch: "amd64", Kind: "archive"},
+		{Filename: "go1.16rc9.linux-amd64.tar.gz", Version: "go1.16rc9", OS: "linux", Arch: "amd64", Kind: "archive"},
+		{Filename: "go1.16rc10.linux-amd64.tar.gz", Version: "go1.16rc10", OS: "linux", Arch: "amd64", Kind: "archive"},
 		{Filename: "go1.15.linux-amd64.tar.gz", Version: "go1.15", OS: "linux", Arch: "amd64", Kind: "archive"},
 		{Filename: "go1.15.2.linux-amd64.tar.gz", Version: "go1.15.2", OS: "linux", Arch: "amd64", Kind: "archive"},
 	}
@@ -62,6 +64,8 @@ func TestFileOrder(t *testing.T) {
 		"go1.16.linux-amd64.tar.gz",
 		"go1.15.2.linux-amd64.tar.gz",
 		"go1.15.linux-amd64.tar.gz",
+		"go1.16rc10.linux-amd64.tar.gz",
+		"go1.16rc9.linux-amd64.tar.gz",
 		"go1.16rc1.linux-amd64.tar.gz",
 		"go1.16beta2.linux-amd64.tar.gz",
 		"go1.16beta1.linux-amd64.tar.gz",
@@ -104,6 +108,7 @@ func TestHighlightedFiles(t *testing.T) {
 		{Filename: "go1.17.src.tar.gz", Version: "go1.17", OS: "", Arch: "", Kind: "source"},
 		{Filename: "go1.17.linux-386.tar.gz", Version: "go1.17", OS: "linux", Arch: "386", Kind: "archive"},
 		{Filename: "go1.17.linux-amd64.tar.gz", Version: "go1.17", OS: "linux", Arch: "amd64", Kind: "archive"},
+		{Filename: "go1.17.linux-arm64.tar.gz", Version: "go1.17", OS: "linux", Arch: "arm64", Kind: "archive"},
 		{Filename: "go1.17.darwin-amd64.tar.gz", Version: "go1.17", OS: "darwin", Arch: "amd64", Kind: "archive"},
 		{Filename: "go1.17.darwin-amd64.pkg", Version: "go1.17", OS: "darwin", Arch: "amd64", Kind: "installer"},
 		{Filename: "go1.17.darwin-arm64.tar.gz", Version: "go1.17", OS: "darwin", Arch: "arm64", Kind: "archive"},
@@ -126,9 +131,9 @@ func TestHighlightedFiles(t *testing.T) {
 	got := strings.Join(highlighted, "\n")
 	want := strings.Join([]string{
 		"go1.17.src.tar.gz",
-		"go1.17.darwin-amd64.pkg",
 		"go1.17.darwin-arm64.pkg",
 		"go1.17.linux-amd64.tar.gz",
+		"go1.17.linux-arm64.tar.gz",
 		"go1.17.windows-amd64.msi",
 		"go1.17.windows-arm64.msi",
 	}, "\n")
@@ -220,7 +225,7 @@ func TestFilesToFeatured(t *testing.T) {
 	got := strings.Join(s, "\n")
 	want := strings.Join([]string{
 		"go1.16.3.windows-amd64.msi",
-		"go1.16.3.darwin-amd64.pkg",
+		"go1.16.3.darwin-arm64.pkg",
 		"go1.16.3.linux-amd64.tar.gz",
 		"go1.16.3.src.tar.gz",
 	}, "\n")

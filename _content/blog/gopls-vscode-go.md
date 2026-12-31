@@ -7,6 +7,7 @@ tags:
 - tools
 - gopls
 summary: Gopls, which provides IDE features for Go to many editors, is now used by default in VS Code Go.
+template: true
 ---
 
 
@@ -16,7 +17,7 @@ by default, to deliver more robust IDE features and better support for Go
 modules.
 
 {{image "gopls/features.gif" 635}}
-_(`gopls` provides IDE features, such as as intelligent autocompletion, signature help, refactoring, and workspace symbol search.)_
+_(`gopls` provides IDE features, such as intelligent autocompletion, signature help, refactoring, and workspace symbol search.)_
 
 When [Go modules](using-go-modules) were
 released two years ago, they completely changed the landscape of Go developer
@@ -35,7 +36,7 @@ collections of command-line tools.
 
 In addition to working on `gopls`, we sought other ways of creating a stable
 ecosystem of editor tooling. Last year, the Go team took responsibility for the
-[Go extension for VS Code](https://blog.golang.org/vscode-go). As part of this
+[Go extension for VS Code](/blog/vscode-go). As part of this
 work, we smoothed the extension’s integration with the language server—automating
 `gopls` updates, rearranging and clarifying `gopls` settings, improving the
 troubleshooting workflow, and soliciting feedback through a survey. We’ve also

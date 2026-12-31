@@ -1,5 +1,6 @@
 <!--{
-  "Title": "Opening a database handle"
+  "Title": "Opening a database handle",
+  "Breadcrumb": true
 }-->
 
 The [`database/sql`](https://pkg.go.dev/database/sql) package simplifies
@@ -51,7 +52,7 @@ more, see [Freeing resources](#free_resources).
 ### Locating and importing a database driver {#database_driver}
 
 You'll need a database driver that supports the DBMS you're using. To locate
-a driver for your database, see [SQLDrivers](https://github.com/golang/go/wiki/SQLDrivers).
+a driver for your database, see [SQLDrivers](/wiki/SQLDrivers).
 
 To make the driver available to your code, you import it as you would
 another Go package. Here's an example:
@@ -114,13 +115,12 @@ to build a connection string.
 
 ```
 // Specify connection properties.
-cfg := mysql.Config{
-	User:   username,
-	Passwd: password,
-	Net:    "tcp",
-	Addr:   "127.0.0.1:3306",
-	DBName: "jazzrecords",
-}
+cfg := mysql.NewConfig()
+cfg.User = username
+cfg.Passwd = password
+cfg.Net = "tcp"
+cfg.Addr = "127.0.0.1:3306"
+cfg.DBName = "jazzrecords"
 
 // Get a database handle.
 db, err = sql.Open("mysql", cfg.FormatDSN())
@@ -142,13 +142,12 @@ create a handle with code such as the following:
 
 ```
 // Specify connection properties.
-cfg := mysql.Config{
-	User:   username,
-	Passwd: password,
-	Net:    "tcp",
-	Addr:   "127.0.0.1:3306",
-	DBName: "jazzrecords",
-}
+cfg := mysql.NewConfig()
+cfg.User = username
+cfg.Passwd = password
+cfg.Net = "tcp"
+cfg.Addr = "127.0.0.1:3306"
+cfg.DBName = "jazzrecords"
 
 // Get a driver-specific connector.
 connector, err := mysql.NewConnector(&cfg)

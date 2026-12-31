@@ -276,7 +276,7 @@ You will see it as comments in the code like:
 
     //go:generate go tool yacc -o gopher.go -p parser gopher.y
 
-More information in the [[http://blog.golang.org/generate][blog post]].
+More information in the [[/blog/generate][blog post]].
 
 * code generation tools: stringer
 
@@ -314,6 +314,6 @@ And generates the code using:
 
 - `text/template`
 
-And it's on github: [[http://github.com/campoy/jsonenums][github.com/campoy/jsonenums]]
+And it's on github: [[https://github.com/campoy/jsonenums][github.com/campoy/jsonenums]]
 
 * Demo

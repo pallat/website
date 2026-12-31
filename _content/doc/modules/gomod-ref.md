@@ -16,8 +16,9 @@ all packages in the module. For more about how Go locates the module, see the
 * The minimum **version of Go** required by the current module.
 * A list of minimum versions of other **modules required** by the current module.
 * Instructions, optionally, to **replace** a required module with another
-  module version or a local directory, or to **exclude** a specific version of
-  a required module.
+  module version or a local directory, to **exclude** a specific version of
+  a required module, or to **ignore** specific directories within the module
+  when matching package patterns.
 
 Go generates a go.mod file when you run the [`go mod init`
 command](/ref/mod#go-mod-init). The following example creates a go.mod file,
@@ -158,11 +159,14 @@ Go Modules Reference.
 
 ### Notes {#go-notes}
 
-The `go` directive was originally intended to support backward incompatible
-changes to the Go language (see [Go 2
-transition](/design/28221-go2-transitions)). There have been no incompatible
-language changes since modules were introduced, but the `go` directive still
-affects use of new language features:
+The `go` directive sets the minimum version of Go required to use this module.
+Before Go 1.21, the directive was advisory only; now it is a mandatory requirement:
+Go toolchains refuse to use modules declaring newer Go versions.
+
+The `go` directive is an input into selecting which Go toolchain to run.
+See “[Go toolchains](/doc/toolchain)” for details.
+
+The `go` directive affects use of new language features:
 
 * For packages within the module, the compiler rejects use of language features
   introduced after the version specified by the `go` directive. For example, if
@@ -174,8 +178,7 @@ affects use of new language features:
   numeric literal `1_000_000`. If that package is built with Go 1.12, the
   compiler notes that the code is written for Go 1.13.
 
-Additionally, the `go` command changes its behavior based on the version
-specified by the `go` directive. This has the following effects:
+The `go` directive also affects the behavior of the `go` command:
 
 * At `go 1.14` or higher, automatic [vendoring](/ref/mod#vendoring) may be
   enabled.  If the file `vendor/modules.txt` is present and consistent with
@@ -203,10 +206,90 @@ specified by the `go` directive. This has the following effects:
      subdirectories of `vendor` to identify the correct main module.)
    * `go mod vendor` records the `go` version from each dependency's `go.mod`
      file in `vendor/modules.txt`.
+* At `go 1.21` or higher:
+   * The `go` line declares a required minimum version of Go to use with this module.
+   * The `go` line must be greater than or equal to the `go` line of all dependencies.
+   * The `go` command no longer attempts to maintain compatibility with the previous older version of Go.
+   * The `go` command is more careful about keeping checksums of `go.mod` files in the `go.sum` file.
 <!-- If you update this list, also update /ref/mod#go-mod-file-go. -->
 
 A `go.mod` file may contain at most one `go` directive. Most commands will add a
 `go` directive with the current Go version if one is not present.
+
+## toolchain {#toolchain}
+
+Declares a suggested Go toolchain to use with this module.
+Only takes effect when the module is the main module
+and the default toolchain is older than the suggested toolchain.
+
+For more see “[Go toolchains](/doc/toolchain)” and
+[`toolchain` directive](/ref/mod/#go-mod-file-toolchain) in the
+Go Modules Reference.
+
+### Syntax {#toolchain-syntax}
+
+<pre>toolchain <var>toolchain-name</var></pre>
+
+<dl>
+    <dt>toolchain-name</dt>
+    <dd>The suggested Go toolchain's name. Standard toolchain names take the form
+      <code>go<i>V</i></code> for a Go version <i>V</i>, as in
+      <code>go1.21.0</code> and <code>go1.18rc1</code>.
+      The special value <code>default</code> disables automatic toolchain switching.</dd>
+</dl>
+
+### Examples {#toolchain-examples}
+
+* Suggest using Go 1.21.0 or newer:
+    ```
+    toolchain go1.21.0
+    ```
+
+### Notes {#toolchain-notes}
+
+See “[Go toolchains](/doc/toolchain)” for details about how the `toolchain` line
+affects Go toolchain selection.
+
+## godebug {#godebug}
+
+Indicates the default [GODEBUG](/doc/godebug) settings to be applied to the main packages of this module.
+These override any toolchain defaults, and are overridden by explicit `//go:debug` lines in main packages.
+
+### Syntax {#godebug-syntax}
+
+<pre>godebug <var>debug-key</var>=<var>debug-value</var></pre>
+
+<dl>
+    <dt>debug-key</dt>
+    <dd>The name of the setting to be applied.
+      A list of settings and the versions they were introduced in can be found at
+      <a href="/doc/godebug#history">GODEBUG History</a>.
+    </dd>
+    <dt>debug-value</dt>
+    <dd>The value provided to the setting.
+      If not otherwise specified, <code>0</code> to disable and <code>1</code> to enable the named behavior.</dd>
+</dl>
+
+### Examples {#godebug-examples}
+
+* Use the new 1.23 `asynctimerchan=0` behavior:
+  ```
+  godebug asynctimerchan=0
+  ```
+* Use the default GODEBUGs from Go 1.21, but the old `panicnil=1` behavior:
+  ```
+  godebug (
+      default=go1.21
+      panicnil=1
+  )
+  ```
+
+### Notes {#godebug-notes}
+
+GODEBUG settings only apply for builds of main packages and test binaries in the current module.
+They have no effect when a module is used as a dependency.
+
+See “[Go, Backwards Compatibility, and GODEBUG](/doc/godebug)” for details on backwards compatibility.
 
 ## require {#require}
 
@@ -262,6 +345,53 @@ For more about managing dependencies, see the following:
 * [Discovering available updates](/doc/modules/managing-dependencies#discovering_updates)
 * [Upgrading or downgrading a dependency](/doc/modules/managing-dependencies#upgrading)
 * [Synchronizing your code's dependencies](/doc/modules/managing-dependencies#synchronizing)
+
+## tool {#tool}
+
+Adds a package as a dependency of the current module, and makes it available to run with `go tool` when the current working directory is within this module.
+
+### Syntax {#tool-syntax}
+
+<pre>tool <var>package-path</var></pre>
+
+<dl>
+    <dt>package-path</dt>
+    <dd>The tool's package path, a concatenation of the module containing
+        the tool and the (possibly empty) path to the package implementing
+        the tool within the module.</dd>
+</dl>
+
+### Examples {#tool-examples}
+
+* Declaring a tool implemented in the current module:
+    ```
+    module example.com/mymodule
+
+    tool example.com/mymodule/cmd/mytool
+    ```
+* Declaring a tool implemented in a separate module:
+    ```
+    module example.com/mymodule
+
+    tool example.com/atool/cmd/atool
+
+    require example.com/atool v1.2.3
+    ```
+
+### Notes {#tool-notes}
+
+You can use `go tool` to run tools declared in your module by fully qualified package path
+or, if there is no ambiguity, by the last path segment. In the first example
+above you could run `go tool mytool` or `go tool example.com/mymodule/cmd/mytool`.
+
+In workspace mode, you can use `go tool` to run a tool declared in any workspace module.
+
+Tools are built using the same module graph as the module itself. A [`require`
+directive](#require) is needed to select the version of the module that
+implements the tool. Any [`replace` directives](#replace), or [`exclude`
+directives](#exclude) also apply to the tool and its dependencies.
+
+For more information see [Tool dependencies](/doc/modules/managing-dependencies#tools).
 
 ## replace {#replace}
 
@@ -537,3 +667,61 @@ database](/ref/mod#checksum-database).
 Retracted versions of a module do not normally appear in the output of
 `go list -m -versions`, but you can use the `-retracted` to show them.
 For more, see [`go list -m`](/ref/mod#go-list-m) in the Go Modules Reference.
+
+## ignore {#ignore}
+
+Specifies directory paths within the module that the `go` command should
+ignore when matching package patterns.
+
+For more, see [`ignore` directive](/ref/mod#go-mod-file-ignore) in the
+Go Modules Reference.
+
+### Syntax {#ignore-syntax}
+
+<pre>
+ignore <var>path</var>
+</pre>
+
+<dl>
+  <dt>path</dt>
+  <dd>
+    A slash-separated path to ignore. If the path starts with <code>./</code>,
+    it is interpreted relative to the module root directory. Otherwise, any
+    directory with that name at any depth within the module is ignored.
+  </dd>
+</dl>
+
+### Examples {#ignore-examples}
+
+* Ignore a local directory relative to the module root
+
+  ```
+  ignore ./node_modules
+  ```
+
+* Ignore all directories named `generated` anywhere in the module
+
+  ```
+  ignore generated
+  ```
+
+* Ignore multiple paths using a block
+
+  ```
+  ignore (
+      static
+      content/html
+      ./third_party/javascript
+  )
+  ```
+
+### Notes {#ignore-notes}
+
+Use the `ignore` directive to prevent the `go` command from matching
+packages in generated or non-Go directories when using
+wildcard patterns like `./...`. Ignored directories and their contents
+are excluded from package patterns but are still present in the module
+file tree.
+
+The `ignore` directive only applies in the main module's `go.mod` file.
+It has no effect in `go.mod` files of dependencies.

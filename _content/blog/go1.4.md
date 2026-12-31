@@ -8,7 +8,7 @@ summary: Go 1.4 adds support for Android, go generate, optimizations, and more.
 
 
 Today we announce Go 1.4, the fifth major stable release of Go, arriving six
-months after our previous major release [Go 1.3](https://blog.golang.org/go1.3).
+months after our previous major release [Go 1.3](/blog/go1.3).
 It contains a small language change, support for more operating systems
 and processor architectures, and improvements to the tool chain and libraries.
 As always, Go 1.4 keeps the promise of compatibility, and almost everything
@@ -47,7 +47,7 @@ See the [announcement post](https://groups.google.com/d/msg/golang-announce/eD8d
 
 This release also coincides with the project's move from Mercurial to Git (for
 source control), Rietveld to Gerrit (for code review), and Google Code to
-Github (for issue tracking and wiki).
+GitHub (for issue tracking and wiki).
 The move affects the core Go repository and its sub-repositories.
 You can find the canonical Git repositories at
 [go.googlesource.com](https://go.googlesource.com),

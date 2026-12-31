@@ -6,6 +6,8 @@ package dl
 
 import (
 	"encoding/json"
+	"fmt"
+	"math/rand"
 	"net/http/httptest"
 	"sort"
 	"testing"
@@ -88,5 +90,67 @@ func TestServeJSON(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSortedJSON(t *testing.T) {
+	// sortedVersions is populated with versions sorted from newest to oldest.
+	var sortedVersions []File
+
+	// Populate Go 1.21.0 onwards.
+	for maj := 30; maj >= 21; maj-- {
+		for min := 30; min >= 1; min-- {
+			version := fmt.Sprintf("go1.%d.%d", maj, min)
+			sortedVersions = append(sortedVersions, File{Version: version})
+		}
+		for _, tail := range []string{".0", "rc2", "rc1", "beta2", "beta1"} {
+			version := fmt.Sprintf("go1.%d%s", maj, tail)
+			sortedVersions = append(sortedVersions, File{Version: version})
+		}
+	}
+	// Populate Go 1.20 through Go 1.1.
+	for maj := 20; maj >= 1; maj-- {
+		for min := 30; min >= 1; min-- {
+			version := fmt.Sprintf("go1.%d.%d", maj, min)
+			sortedVersions = append(sortedVersions, File{Version: version})
+		}
+		for _, tail := range []string{"", "rc2", "rc1", "beta2", "beta1"} {
+			version := fmt.Sprintf("go1.%d%s", maj, tail)
+			sortedVersions = append(sortedVersions, File{Version: version})
+		}
+	}
+	// Populate Go 1 and its minor releases.
+	for min := 3; min >= 1; min-- {
+		version := fmt.Sprintf("go1.0.%d", min)
+		sortedVersions = append(sortedVersions, File{Version: version})
+	}
+	sortedVersions = append(sortedVersions, File{Version: "go1"})
+
+	shuffledVersions := append([]File{}, sortedVersions...)
+	rand.Shuffle(len(shuffledVersions), func(i, j int) {
+		shuffledVersions[i], shuffledVersions[j] = shuffledVersions[j], shuffledVersions[i]
+	})
+
+	d := listTemplateData{}
+	d.Stable, d.Unstable, d.Archive = filesToReleases(shuffledVersions)
+	r := httptest.NewRequest("GET", "/?mode=json&include=all", nil)
+	w := httptest.NewRecorder()
+	serveJSON(w, r, &d)
+	rsp := w.Result()
+	defer rsp.Body.Close()
+	if rsp.StatusCode != 200 {
+		t.Errorf("response status code = %d; want 200", rsp.StatusCode)
+	}
+	var rs []Release
+	if err := json.NewDecoder(rsp.Body).Decode(&rs); err != nil {
+		t.Fatalf("json.Decode: got unexpected error: %v", err)
+	}
+	if len(rs) != len(sortedVersions) {
+		t.Fatalf("got %d versions; want %d versions", len(rs), len(sortedVersions))
+	}
+	for i := range rs {
+		if rs[i].Version != sortedVersions[i].Version {
+			t.Errorf("unexpected order at index %d of %s; want %s", i, rs[i].Version, sortedVersions[i].Version)
+		}
 	}
 }

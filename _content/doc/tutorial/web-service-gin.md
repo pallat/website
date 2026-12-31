@@ -1,9 +1,10 @@
 <!--{
-  "Title": "Tutorial: Developing a RESTful API with Go and Gin"
+  "Title": "Tutorial: Developing a RESTful API with Go and Gin",
+  "Breadcrumb": true
 }-->
 
 This tutorial introduces the basics of writing a RESTful web service API with Go
-and the [Gin Web Framework](https://gin-gonic.com/docs/) (Gin).
+and the [Gin Web Framework](https://gin-gonic.com/en/docs/) (Gin).
 
 You'll get the most out of this tutorial if you have a basic familiarity with Go
 and its tooling. If this is your first exposure to Go, please see
@@ -36,8 +37,8 @@ click the button below.
 
 ## Prerequisites
 
-*   **An installation of Go 1.16 or later.** For installation instructions, see
-    [Installing Go](/doc/install).
+*   **Go.** We recommend using the latest version of Go to follow this tutorial.
+    For installation instructions, see [Installing Go](/doc/install).
 *   **A tool to edit your code.** Any text editor you have will work fine.
 *   **A command terminal.** Go works well using any terminal on Linux and Mac,
     and on PowerShell or cmd in Windows.
@@ -324,7 +325,7 @@ code to handle a `POST` request to add an item.
 ## Write a handler to add a new item {#add_item}
 
 When the client makes a `POST` request at `/albums`, you want to add the album
-described in the request body to the existing albums data.
+described in the request body to the existing albums' data.
 
 To do this, you'll write the following:
 
@@ -580,7 +581,7 @@ Suggested next topics:
 *   The [Go Tour](/tour/) is a great step-by-step
     introduction to Go fundamentals.
 *   For more about Gin, see the [Gin Web Framework package documentation](https://pkg.go.dev/github.com/gin-gonic/gin)
-    or the [Gin Web Framework docs](https://gin-gonic.com/docs/).
+    or the [Gin Web Framework docs](https://gin-gonic.com/en/docs/).
 
 ## Completed code {#completed_code}
 

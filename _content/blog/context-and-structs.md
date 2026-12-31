@@ -2,10 +2,9 @@
 title: Contexts and structs
 date: 2021-02-24
 by:
-- Jean de Klerk, Matt T. Proud
+- Jean Barkhuysen, Matt T. Proud
 tags:
 - context
-- cancelation
 - cancellation
 ---
 
@@ -23,7 +22,7 @@ This article expands on that advice with reasons and examples describing why it'
 
 To understand the advice to not store context in structs, let's consider the preferred context-as-argument approach:
 
-```
+```go
 // Worker fetches and adds works to a remote work orchestration server.
 type Worker struct { /* … */ }
 
@@ -48,7 +47,7 @@ Here, the `(*Worker).Fetch` and `(*Worker).Process` methods both accept a contex
 
 Let's inspect again the `Worker` example above with the disfavored context-in-struct approach. The problem with it is that when you store the context in a struct, you obscure lifetime to the callers, or worse intermingle two scopes together in unpredictable ways:
 
-```
+```go
 type Worker struct {
   ctx context.Context
 }
@@ -70,7 +69,7 @@ The `(*Worker).Fetch` and `(*Worker).Process` method both use a context stored i
 
 The API is also much more confusing to users compared to the pass-as-argument approach. Users might ask themselves:
 
-- Since `New` takes a `context.Context`, is the constructor doing work that needs cancelation or deadlines?
+- Since `New` takes a `context.Context`, is the constructor doing work that needs cancellation or deadlines?
 - Does the `context.Context` passed in to `New` apply to work in `(*Worker).Fetch` and `(*Worker).Process`? Neither? One but not the other?
 
 The API would need a good deal of documentation to explicitly tell the user exactly what the `context.Context` is used for. The user might also have to read code rather than being able to rely on the structure of the API conveys.
@@ -81,25 +80,25 @@ And, finally, it can be quite dangerous to design a production-grade server whos
 
 When Go 1.7 — which [introduced context.Context](/doc/go1.7) — was released, a large number of APIs had to add context support in backwards compatible ways. For example, [`net/http`'s `Client` methods](/pkg/net/http/), like `Get` and `Do`, were excellent candidates for context. Each external request sent with these methods would benefit from having the deadline, cancellation, and metadata support that came with `context.Context`.
 
-There are two approaches for adding support for `context.Context` in backwards compatible ways: including a context in a struct, as we'll see in a moment, and duplicating functions, with duplicates accepting `context.Context` and having `Context` as their function name suffix. The duplicate approach should be preferred over the context-in-struct, and is further discussed in [Keeping your modules compatible](https://blog.golang.org/module-compatibility). However, in some cases it's impractical: for example, if your API exposes a large number of functions, then duplicating them all might be infeasible.
+There are two approaches for adding support for `context.Context` in backwards compatible ways: including a context in a struct, as we'll see in a moment, and duplicating functions, with duplicates accepting `context.Context` and having `Context` as their function name suffix. The duplicate approach should be preferred over the context-in-struct, and is further discussed in [Keeping your modules compatible](/blog/module-compatibility). However, in some cases it's impractical: for example, if your API exposes a large number of functions, then duplicating them all might be infeasible.
 
 The `net/http` package chose the context-in-struct approach, which provides a useful case study. Let's look at `net/http`'s `Do`. Prior to the introduction of `context.Context`, `Do` was defined as follows:
 
-```
+```go
 // Do sends an HTTP request and returns an HTTP response [...]
 func (c *Client) Do(req *Request) (*Response, error)
 ```
 
 After Go 1.7, `Do` might have looked like the following, if not for the fact that it would break backwards compatibility:
 
-```
+```go
 // Do sends an HTTP request and returns an HTTP response [...]
 func (c *Client) Do(ctx context.Context, req *Request) (*Response, error)
 ```
 
 But, preserving the backwards compatibility and adhering to the [Go 1 promise of compatibility](/doc/go1compat) is crucial for the standard library. So, instead, the maintainers chose to add a `context.Context` on the `http.Request` struct in order to allow support `context.Context` without breaking backwards compatibility:
 
-```
+```go
 // A Request represents an HTTP request received by a server or to be sent by a client.
 // ...
 type Request struct {
@@ -126,7 +125,7 @@ func (c *Client) Do(req *Request) (*Response, error)
 
 When retrofitting your API to support context, it may make sense to add a `context.Context` to a struct, as above. However, remember to first consider duplicating your functions, which allows retrofitting `context.Context` in a backwards compatibility without sacrificing utility and comprehension. For example:
 
-```
+```go
 // Call uses context.Background internally; to specify the context, use
 // CallContext.
 func (c *Client) Call() error {
@@ -142,6 +141,10 @@ func (c *Client) CallContext(ctx context.Context) error {
 
 Context makes it easy to propagate important cross-library and cross-API information down a calling stack. But, it must be used consistently and clearly in order to remain comprehensible, easy to debug, and effective.
 
-When passed as the first argument in a method rather than stored in a struct type, users can take full advantage of its extensibility in order to build a powerful tree of cancelation, deadline, and metadata information through the call stack. And, best of all, its scope is clearly understood when it's passed in as an argument, leading to clear comprehension and debuggability up and down the stack.
+When passed as the first argument in a method rather than stored in a struct type, users can take full advantage of its extensibility in order to build a powerful tree of cancellation, deadline, and metadata information through the call stack. And, best of all, its scope is clearly understood when it's passed in as an argument, leading to clear comprehension and debuggability up and down the stack.
 
 When designing an API with context, remember the advice: pass `context.Context` in as an argument; don't store it in structs.
+
+## Further reading
+
+- [Go Concurrency Patterns: Context (2014 blog post)](context.md)

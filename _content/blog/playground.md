@@ -6,13 +6,14 @@ by:
 tags:
 - playground
 summary: How the Go playground works.
+template: true
 ---
 
 ## Introduction
 
 _NOTE: This article does not describe the current version of the Go Playground._
 
-In September 2010 we [introduced the Go Playground](https://blog.golang.org/introducing-go-playground),
+In September 2010 we [introduced the Go Playground](/blog/introducing-go-playground),
 a web service that compiles and executes arbitrary Go code and returns the
 program output.
 
@@ -25,7 +26,7 @@ from the Go documentation.
 You may also have used it by clicking one of the "Run" buttons in a slide
 deck on [go.dev/talks](/talks/) or a post on this
 very blog
-(such as the [recent article on Strings](https://blog.golang.org/strings)).
+(such as the [recent article on Strings](/blog/strings)).
 
 In this article we will take a look at how the playground is implemented
 and integrated with these services.
@@ -227,15 +228,17 @@ The various file-related functions then operate on `fs` instead of making the
 actual system call.
 For instance, here is the [`syscall.Open`](https://github.com/golang/go/blob/2197321db1dd997165c0091ba2bcb3b6be7633d0/src/syscall/fs_nacl.go#L473) function:
 
-	func Open(path string, openmode int, perm uint32) (fd int, err error) {
-		fs.mu.Lock()
-		defer fs.mu.Unlock()
-		f, err := fs.open(path, openmode, perm&0777|S_IFREG)
-		if err != nil {
-			return -1, err
-		}
-		return newFD(f), nil
+```go
+func Open(path string, openmode int, perm uint32) (fd int, err error) {
+	fs.mu.Lock()
+	defer fs.mu.Unlock()
+	f, err := fs.open(path, openmode, perm&0777|S_IFREG)
+	if err != nil {
+		return -1, err
 	}
+	return newFD(f), nil
+}
+```
 
 File descriptors are tracked by a global slice named
 [`files`](https://github.com/golang/go/blob/2197321db1dd997165c0091ba2bcb3b6be7633d0/src/syscall/fd_nacl.go#L17).

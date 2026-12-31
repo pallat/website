@@ -41,6 +41,7 @@ redirect == /blog/
 GET https://go.dev/blog/feed.atom
 header Content-Type == application/atom+xml; charset=utf-8
 body contains <feed xmlns="http://www.w3.org/2005/Atom"><title>The Go Blog</title>
+body !contains <author><name></name></author>
 
 GET https://go.dev/blog/.json
 header Content-Type == application/json; charset=utf-8
@@ -74,3 +75,16 @@ body contains Go 1.16
 
 GET https://blog.golang.org/?googlecn=1
 redirect == https://golang.google.cn/?googlecn=1
+
+GET https://go.dev/blog/alias-names
+hint the godocs.js script should be loaded once, and no more
+body ~ (<script src="/js/godocs\.js"></script>(.|\n)+){1}
+body !~ (<script src="/js/godocs\.js"></script>(.|\n)+){2}
+
+GET https://go.dev/blog/json
+hint blog posts do not contain table of contents by default
+body !contains <div id="nav" class="TOC"></div>
+
+GET https://go.dev/blog/jsonv2
+hint blog posts do contain table of contents with hidetoc: false
+body contains <div id="nav" class="TOC"></div>

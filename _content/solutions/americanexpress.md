@@ -2,10 +2,12 @@
 title: "American Express Uses Go for Payments & Rewards"
 company: American Express
 logoSrc: american-express.svg
+logoSrcDark: american-express.svg
 heroImgSrc: go_amex_case_study_logo.png
 carouselImgSrc: go_amex_case_study.png
 date: 2019-12-19
 series: Case Studies
+template: true
 quote: Go provides American Express with the speed and scalability it needs for both its payment and rewards networks.
 ---
 

@@ -6,12 +6,12 @@ https://golang.org
 
 * Hello, สวัสดี
 
-ยินดีตอนรับเข้าสู่ทัวร์ของ [[https://golang.org/][ภาษา Go]]
+ยินดีต้อนรับเข้าสู่ทัวร์ของ [[https://go.dev/][ภาษา Go]]
 
 ทัวร์ถูกแบ่งออกเป็นโมดูลให้คุณเข้าถึงได้ด้วยการคลิกไปที่
 [[javascript:highlight(".logo")][A Tour of Go]] ที่มุมบนซ้ายของเพจ
 
-และสามารถดูสารบาญด้วยการคลิกไปที่ [[javascript:highlightAndClick(".nav")][menu]] ที่มุมบนขวาของเพจ ได้ตลอดเวลา
+และสามารถดูสารบัญด้วยการคลิกไปที่ [[javascript:highlightAndClick(".nav")][menu]] ที่มุมบนขวาของเพจได้ตลอดเวลา
 
 คุณจะได้เห็นสไลด์และแบบฝึกหัดที่คุณต้องทำตลอดทัวร์
 
@@ -19,7 +19,7 @@ https://golang.org
 
 - [[javascript:highlight(".prev-page")]["previous"]] หรือกด `PageUp` เพื่อกลับไปหน้าที่แล้ว
 
-- [[javascript:highlight(".next-page")]["next"]] หรือกด `PageDown` ไปเลื่อนไปหน้าถัดไป
+- [[javascript:highlight(".next-page")]["next"]] หรือกด `PageDown` เพื่อเลื่อนไปหน้าถัดไป
 
 ทัวร์ของเราสามารถตอบสนองคำสั่งได้ด้วยการคลิกปุ่ม
 [[javascript:highlightAndClick("#run")][Run]] (หรือกด `Shift` + `Enter`)
@@ -33,8 +33,8 @@ https://golang.org
 ลองแก้โปรแกรมแล้วรันมันดูอีกทีสิ
 
 เมื่อคุณคลิกไปที่ [[javascript:highlightAndClick("#format")][Format]]
-(shortcut: `Ctrl` + `Enter`) ตัวหนังสือในเอดิเตอร์จะถูกจัดฟอร์แมตโดยเครื่องมือที่ชื่อ
-[[https://golang.org/cmd/gofmt/][gofmt]]  และคุณยังสามารถเปิด และ ปิดการไฮไลท์ syntax ด้วยการคลิกที่ปุ่ม
+(shortcut: `Ctrl` + `Enter`) โค้ดใน editor จะถูกจัด format โดยเครื่องมือที่ชื่อ
+[[https://go.dev/cmd/gofmt/][gofmt]] และคุณยังสามารถเปิด-ปิด syntax highlighting ได้ด้วยการคลิกที่ปุ่ม
 [[javascript:highlightAndClick(".syntax-checkbox")][syntax]]
 
 เมื่อคุณพร้อมจะไปต่อแล้วละก็ คลิกที่ [[javascript:highlightAndClick(".next-page")][right arrow]] ด้านล่าง หรือกดคีย์ `PageDown` ได้เลย
@@ -47,12 +47,16 @@ https://golang.org
 
 - [[https://go-tour-br.appspot.com/][Brazilian Portuguese — Português do Brasil]]
 - [[https://go-tour-ca.appspot.com/][Catalan — Català]]
-- [[https://tour.go-zh.org/][Simplified Chinese — 中文（简体）]]
 - [[https://go-tour-cz.appspot.com/][Czech — Česky]]
+- [[https://fr-go-dev.shuijingwanwq.com/tour][French — Français]]
+- [[https://de-go-dev.shuijingwanwq.com/tour][German — Deutsch]]
 - [[https://go-tour-id2.appspot.com/][Indonesian — Bahasa Indonesia]]
 - [[https://go-tour-jp.appspot.com/][Japanese — 日本語]]
-- [[https://go-tour-ko.appspot.com/][Korean — 한국어]]
+- [[https://ko-go-dev.shuijingwanwq.com/tour][Korean — 한국어]]
 - [[https://go-tour-pl1.appspot.com/][Polish — Polski]]
+- [[https://go-tour-ru.onrender.com/][Russian — Русский]]
+- [[https://go-dev.shuijingwanwq.com/tour][Simplified Chinese — 简体中文]]
+- [[https://go-tour-lat.appspot.com/][Spanish — Español]]
 - [[https://go-tour-th.appspot.com/][Thai — ภาษาไทย]]
 - [[https://go-tour-ua-translation.lm.r.appspot.com/][Ukrainian — Українською]]
 
@@ -67,26 +71,26 @@ https://golang.org
 #appengine:
 #appengine:   go install golang.org/x/website/tour@latest
 #appengine:
-#appengine: มันจะเกิดไบนารี `tour` ขึ้นในไดเร็คทอรี่ `bin` ใน
+#appengine: คำสั่งนี้จะสร้างไฟล์ binary ชื่อ `tour` ไว้ในไดเรกทอรี `bin` ของ
 #appengine: [[https://go.dev/cmd/go/#hdr-GOPATH_and_Modules][GOPATH]]
-#appengine: เมื่อคุณรันโปรแกรม tour มันจะเปิดเบาวเซอร์แล้วแสดงทัวร์ในเวอชั่นบนเครื่องขึ้นมา
+#appengine: เมื่อคุณรันโปรแกรม `tour` มันจะเปิดเบราว์เซอร์แล้วแสดงทัวร์ในเวอร์ชันบนเครื่องขึ้นมา
 #appengine:
 #appengine: และแน่นอนว่าคุณก็ยังใช้ทัวร์บนเว็บนี้ต่อได้เช่นกัน
 
 #appengine: * The Go Playground
 #appengine:
-#appengine: ทัวร์นี้ถูกสร้างขึ้นจาก [[https://play.golang.org/][Go Playground]] อีกที
-#appengine: ซึ่งมันเป็นเว็บเซอร์วิสที่รันอยู่บนเซิร์ฟเวอร์ของ [[https://golang.org/][golang.org]]
+#appengine: ทัวร์นี้ถูกสร้างขึ้นบน [[https://play.golang.org/][Go Playground]]
+#appengine: ซึ่งเป็นเว็บเซอร์วิสที่รันอยู่บนเซิร์ฟเวอร์ของ [[https://go.dev/][golang.org]]
 #appengine:
 #appengine: ตัวเซอร์วิสจะรับโปรแกรมที่เขียนด้วย Go ไปคอมไพล์ ลิงก์ และรันโปรแกรมในแซนด์บอกส์ และส่งผลลัพธ์กลับมาให้
 #appengine:
-#appengine: ซึ่งโปรแกรมที่รันบนนั้นจะติดข้อจำกันบางประการ:
+#appengine: ซึ่งโปรแกรมที่รันบนนั้นจะติดข้อจำกัดบางประการ:
 #appengine:
-#appengine: - เวลาใน playground จะเริ่มต้นที่ 2009-11-10 23:00:00 UTC (การตัดสินใจให้ความสำคัญกับวันนี้ยกให้เป็นการบ้านของผู้อ่าน) ซึ่งมันช่วยให้แคชโปรแกรมง่ายขึ้นด้วยการกำหนดค่านี้ไว้
+#appengine: - เวลาใน playground จะเริ่มต้นที่ 2009-11-10 23:00:00 UTC (การตัดสินใจให้ความสำคัญกับวันนี้ยกให้เป็นการบ้านของผู้อ่าน) ซึ่งช่วยให้แคชโปรแกรมง่ายขึ้นด้วยการกำหนดค่านี้ไว้
 #appengine:
-#appengine: - นอกจากนี้ยังจำกัดเวลาในการดำเนินการ และจำกัดการใช้ CPU และหน่วยความจำ รวมถึงไม่สามารถเข้าถึงเน็ตเวิร์คภายนอกได้เลย
+#appengine: - นอกจากนี้ยังจำกัดเวลาในการทำงาน และจำกัดการใช้ CPU และหน่วยความจำ รวมถึงไม่สามารถเข้าถึงเน็ตเวิร์กภายนอกได้เลย
 #appengine:
-#appengine: playground ใช้ Go เวอร์ชั่นเสถียรตัวล่าสุดเสมอ
+#appengine: playground ใช้ Go เวอร์ชันเสถียรตัวล่าสุดเสมอ
 #appengine:
 #appengine: อ่าน "[[https://go.dev/blog/playground][Inside the Go Playground]]" เพื่อศึกษาเพิ่มเติม
 #appengine:

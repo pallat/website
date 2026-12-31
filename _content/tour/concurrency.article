@@ -16,10 +16,10 @@ _goroutine_ คือ thread แบบเบาๆ ที่ถูกจัด�
 
 การประมวลค่าของ `f`, `x`, `y`, และ `z` จะเกิดขึ้นใน goroutine ปัจจุบัน และการทำงานของ `f` จะไปเกิดที่ goroutine ตัวใหม่
 
-goroutine จะทำงานอยู่ในพื้นที่ในหน่วยความจำเดียวกันทั้งหมด เพราะฉะนั้นการใช้ หน่วยความจำร่วมกัน
-จะต้องจัดการเรื่องการซิงค์กันให้ดี
-แพ็คเกจ [[https://golang.org/pkg/sync/][`sync`]] ได้เตรียมเครื่องมืออำนวยความสะดวกให้บ้างแล้ว
-อย่างไรก็ดี คุณอาจจะไม่ต้องใช้มันมากนักเพราะ Go ยังมีเครื่องมือพื้นฐานอีกหลายตัว (ดูในหน้าถัดไป)
+goroutine ทำงานอยู่ใน address space เดียวกันทั้งหมด เพราะฉะนั้นการเข้าถึงหน่วยความจำร่วมกัน
+จะต้องจัดการเรื่องการ sync ให้ดี
+แพ็คเกจ [[https://go.dev/pkg/sync/][`sync`]] ได้เตรียมเครื่องมือพื้นฐานที่มีประโยชน์ไว้ให้แล้ว
+อย่างไรก็ดี คุณอาจไม่ต้องใช้มันมากนักใน Go เพราะยังมีเครื่องมือพื้นฐานอื่นอีก (ดูในหน้าถัดไป)
 
 .play concurrency/goroutines.go
 
@@ -47,14 +47,14 @@ channel เหมือนกับ map และ slice ตรงที่ต้
 
 * Buffered Channels
 
-channel สามารถ _อมค่า_ ไว้ได้ด้วยการให้ความยาวบัพเฟอร์ไปเป็นอากิวเม้นต์ตัวที่สองใน `make`
+channel สามารถ _buffer_ ค่าไว้ได้ด้วยการใส่ความยาว buffer เป็นอาร์กิวเมนต์ตัวที่สองใน `make`
 วิธีสร้าง buffered channel ทำแบบนี้:
 
 	ch := make(chan int, 100)
 
-การส่งค่าเข้าไปใน buffered channel จะถูกบล็อคเมื่อบัฟเฟอร์เต็ม ส่วนการรับจะถูกบล็อค ถ้าบัฟเฟอร์เป็นค่าว่าง
+การส่งค่าเข้าไปใน buffered channel จะถูกบล็อคเมื่อบัฟเฟอร์เต็ม ส่วนการรับจะถูกบล็อคถ้าบัฟเฟอร์ว่าง
 
-ทดลองแก้ตัวอย่างด้วยการใส่ของให้ล้นบัฟเฟอร์แล้วสักเกตว่าจะเกิดอะไรขึ้น
+ทดลองแก้ตัวอย่างด้วยการใส่ข้อมูลให้ล้นบัฟเฟอร์แล้วสังเกตว่าจะเกิดอะไรขึ้น
 
 .play concurrency/buffered-channels.go
 
@@ -104,7 +104,7 @@ channel สามารถ _อมค่า_ ไว้ได้ด้วยก�
 การเก็บค่าใน binary tree ด้วยชุดข้อมูลเดียวกัน สามารถเก็บได้หลายรูปแบบ ตัวอย่างเช่น
 binary tree ทั้งสองตัวนี้ เก็บลำดับข้อมูลเดียวกันคือ 1, 1, 2, 3, 5, 8, 13
 
-.image /_content/img/tree.png
+.image /tour/static/img/tree.png
 
 การเขียนฟังก์ชั่นมาตรวจสอบว่าทั้งสอง binary tree นี้เก็บข้อมูลชุดเดียวกันหรือไม่นั้น ค่อนข้างมีความซับซ้อนในแต่ละภาษาต่างกันไป
 เราจะใช้ concurrency และ channel ของ Go มาเขียนเพื่อแก้โจทย์นี้ให้ง่ายขึ้น
@@ -132,7 +132,7 @@ binary tree ทั้งสองตัวนี้ เก็บลำดับ�
 
 	go Walk(tree.New(1), ch)
 
-จากนั้นให้อ่านและพิพม์ทั้ง 10 ค่าออกมาจาก channel มันควรจะเป็นเลข 1, 2, 3, ..., 10
+จากนั้นให้อ่านและพิมพ์ทั้ง 10 ค่าออกมาจาก channel มันควรจะเป็นเลข 1, 2, 3, ..., 10
 
 *3.* เขียนฟังก์ชั่น `Same` โดยใช้ `Walk` เพื่อตรวจสอบว่า `t1` และ `t2` เก็บค่าเดียวกันหรือไม่
 
@@ -153,8 +153,8 @@ binary tree ทั้งสองตัวนี้ เก็บลำดับ�
 
 แนวคิดนี้เรียกว่า _mutual_exclusion_ และเรามักจะตั้งชื่อให้โครงสร้างข้อมูล พวกนี้ให้ง่ายขึ้นว่า _mutex_
 
-ในไลบรารี่มาตรฐานของ Go ได้เตรียม mutual exclusion ไว้แล้วที่ [[https://golang.org/pkg/sync/#Mutex][`sync.Mutex`]]
-มันมีสองเมธอดคือ:
+ในไลบรารีมาตรฐานของ Go ได้เตรียม mutual exclusion ไว้แล้วที่ [[https://go.dev/pkg/sync/#Mutex][`sync.Mutex`]]
+พร้อมสองเมธอดคือ:
 
 - `Lock`
 - `Unlock`
@@ -162,7 +162,7 @@ binary tree ทั้งสองตัวนี้ เก็บลำดับ�
 เราสามารถกำหนดบล็อคของโค้ดให้ทำใน mutual exclusion ด้วยการครอบมันด้วยการเรียก 
 `Lock` และ `Unlock` แบบที่แสดงให้เห็นในเมธอด `Inc`
 
-เรายังสามารถใช้ `defer` เข้ามาเพื่อให้มั่นใจว่า muxtex จะถูกปลดล็อคได้ด้วย เหมือนที่ทำในเมธอด `Value`
+เรายังสามารถใช้ `defer` เข้ามาเพื่อให้มั่นใจว่า mutex จะถูกปลดล็อคได้ด้วย เหมือนที่ทำในเมธอด `Value`
 
 .play concurrency/mutex-counter.go
 
@@ -179,17 +179,17 @@ _ตัวช่วย_:  คุณสามารถเก็บแคชขอ
 * Where to Go from here...
 
 #appengine: คุณสามารถเริ่มต้นที่
-#appengine: [[https://go.dev/doc/install/][installing Go]].
+#appengine: [[https://go.dev/doc/install/][installing Go]]
 
 #appengine: เมื่อใดที่คุณติดตั้ง Go แล้ว
-[[https://go.dev/doc/][Go Documentation]] เป็นที่ๆ ดีสำหรับการ
+[[https://go.dev/doc/][Go Documentation]] เป็นที่ที่ดีสำหรับการ
 #appengine: ไปต่อ
 เริ่มต้น
-มันจะเต็มไปด้วยแหล่งอ้างอิง แบบฝึกหัด วีดีโอและอื่นๆ อีกมาก
+มันเต็มไปด้วยแหล่งอ้างอิง แบบฝึกหัด วิดีโอ และอื่น ๆ อีกมาก
 
 อ่าน [[https://go.dev/doc/code][How to Write Go Code]] เพื่อเรียนรู้วิธีการจัดการและการทำงานกับโค้ด Go
 
-ถ้าคุณต้องการตัวช่วยเกี่ยวกับไลบรารี่มาตรฐาน ให้ไปที่ [[https://go.dev/pkg/][package reference]] ส่วนตัวช่วยที่เกี่ยวกับตัวภาษาเอง คุณอาจจะแปลกใจถ้าไปดูที่ [[https://golang.org/ref/spec][Language Spec]] มันค่อนข้างอ่านง่ายเลยทีเดียว
+ถ้าคุณต้องการตัวช่วยเกี่ยวกับไลบรารีมาตรฐาน ให้ไปที่ [[https://go.dev/pkg/][package reference]] ส่วนตัวช่วยที่เกี่ยวกับตัวภาษาเอง คุณอาจจะแปลกใจถ้าไปดูที่ [[https://go.dev/ref/spec][Language Spec]] มันค่อนข้างอ่านง่ายเลยทีเดียว
 
 หากอยากศึกษาเพิ่มเติมเกี่ยวกับรูปแบบของ concurrency ใน Go ลองดู
 [[https://www.youtube.com/watch?v=f6kdp27TYZs][Go Concurrency Patterns]]
@@ -198,18 +198,18 @@ _ตัวช่วย_:  คุณสามารถเก็บแคชขอ
 [[https://www.youtube.com/watch?v=QDDwwePbDtw][Advanced Go Concurrency Patterns]]
 ([[https://go.dev/talks/2013/advconc.slide][slides]])
 และอ่าน
-[[https://golang.org/doc/codewalk/sharemem/][Share Memory by Communicating]]
+[[https://go.dev/doc/codewalk/sharemem/][Share Memory by Communicating]]
 เพื่อไล่โค้ด
 
 ถ้าอยากเริ่มเขียน web applications ลองดูที่
 [[https://vimeo.com/53221558][A simple programming environment]]
-([[https://talks.golang.org/2012/simple.slide][slides]])
-และอ่าน แบบฝึกหัด
+([[https://go.dev/talks/2012/simple.slide][slides]])
+และอ่านแบบฝึกหัด
 [[https://go.dev/doc/articles/wiki/][Writing Web Applications]]
 
-ไล่โค้ดที่ [[https://go.dev/doc/codewalk/functions/][First Class Functions in Go]] จะให้มุมมองที่น่าสนใจเกี่ยวกับ type ของฟังก์ชั่นใน Go
+ไล่โค้ดที่ [[https://go.dev/doc/codewalk/functions/][First Class Functions in Go]] จะให้มุมมองที่น่าสนใจเกี่ยวกับ type ของฟังก์ชันใน Go
 
-ที่ [[https://go.dev/blog/][Go Blog]] เป็นคลังของบทความของ Go ที่ใหญ่มาก
+ที่ [[https://go.dev/blog/][Go Blog]] เป็นคลังบทความของ Go ที่ใหญ่มาก
 
-สุดท้าย ไปเยี่ยม [[https://go.dev/][golang.org]] บ่อยๆ นะ
+สุดท้าย ไปเยี่ยม [[https://go.dev/][go.dev]] บ่อย ๆ นะ
 

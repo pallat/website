@@ -14,9 +14,9 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"go/format"
+	"html/template"
+	"io"
 	"io/fs"
-	"io/ioutil"
 	"log"
 	"net/http"
 	"net/url"
@@ -25,14 +25,16 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
 	"cloud.google.com/go/datastore"
+	"golang.org/x/build/relnote"
 	"golang.org/x/build/repos"
 	"golang.org/x/website"
-	"golang.org/x/website/internal/backport/html/template"
 	"golang.org/x/website/internal/blog"
 	"golang.org/x/website/internal/codewalk"
 	"golang.org/x/website/internal/dl"
@@ -40,13 +42,14 @@ import (
 	"golang.org/x/website/internal/history"
 	"golang.org/x/website/internal/memcache"
 	"golang.org/x/website/internal/pkgdoc"
-	"golang.org/x/website/internal/proxy"
+	"golang.org/x/website/internal/play"
 	"golang.org/x/website/internal/redirect"
 	"golang.org/x/website/internal/short"
 	"golang.org/x/website/internal/talks"
 	"golang.org/x/website/internal/tour"
 	"golang.org/x/website/internal/web"
 	"golang.org/x/website/internal/webtest"
+	"rsc.io/markdown"
 )
 
 var (
@@ -55,11 +58,16 @@ var (
 	goroot     = flag.String("goroot", runtime.GOROOT(), "Go root directory")
 	contentDir = flag.String("content", "", "path to _content directory")
 
-	runningOnAppEngine = os.Getenv("PORT") != ""
+	runningOnAppEngine        = os.Getenv("PORT") != ""
+	forceGorootZip, _         = strconv.ParseBool(os.Getenv("GOLANGORG_FORCE_GOROOT_ZIP"))
+	disableTemporaryBanner, _ = strconv.ParseBool(os.Getenv("GOLANGORG_DISABLE_TEMPORARY_BANNER"))
 
-	tipFlag = flag.Bool("tip", runningOnAppEngine, "load git content for tip.golang.org")
+	tipFlag   = flag.Bool("tip", runningOnAppEngine, "load git content for tip.golang.org")
+	wikiFlag  = flag.Bool("wiki", runningOnAppEngine, "load git content for go.dev/wiki")
+	goplsFlag = flag.Bool("gopls", runningOnAppEngine, "load git content for go.dev/gopls")
 
 	googleAnalytics string
+	currentSurvey   surveyConfig
 )
 
 func usage() {
@@ -69,21 +77,29 @@ func usage() {
 }
 
 func main() {
-	// Running locally, find the local _content directory,
+	flag.Usage = usage
+	flag.Parse()
+
+	// Running locally, find the local _content directory when it's available nearby,
 	// so that updates to those files appear on the local dev instance without restarting.
 	// On App Engine, leave contentDir empty, so we use the embedded copy,
 	// which is much faster to access than the simulated file system.
 	if *contentDir == "" && !runningOnAppEngine {
-		repoRoot := "../.."
-		if _, err := os.Stat("_content"); err == nil {
-			repoRoot = "."
+		if fi, err := os.Stat(filepath.Join("..", "..", "_content")); err == nil && fi.IsDir() {
+			*contentDir = filepath.Join("..", "..", "_content")
+		} else if fi, err := os.Stat("_content"); err == nil && fi.IsDir() {
+			*contentDir = "_content"
+		} else {
+			*contentDir = "" // Fall back to using embedded content.
 		}
-		*contentDir = filepath.Join(repoRoot, "_content")
+	}
+
+	if forceGorootZip {
+		*goroot = "_goroot.zip"
 	}
 
 	if runningOnAppEngine {
 		log.Print("golang.org server starting")
-		*goroot = "_goroot.zip"
 		log.SetFlags(log.Lshortfile | log.LstdFlags)
 		port := "8080"
 		if p := os.Getenv("PORT"); p != "" {
@@ -91,9 +107,6 @@ func main() {
 		}
 		*httpAddr = ":" + port
 	}
-
-	flag.Usage = usage
-	flag.Parse()
 
 	// Check usage.
 	if flag.NArg() > 0 {
@@ -105,6 +118,17 @@ func main() {
 		usage()
 	}
 
+	if len(bytes.TrimSpace(surveyJSON)) == 0 {
+		disableTemporaryBanner = true
+	} else if !disableTemporaryBanner {
+		if err := json.Unmarshal(surveyJSON, &currentSurvey); err != nil {
+			log.Fatalf("parsing survey.json: %v", err)
+		}
+		if time.Now().After(currentSurvey.End) {
+			disableTemporaryBanner = true
+		}
+	}
+
 	handler := NewHandler(*contentDir, *goroot)
 	handler = webtest.HandlerWithCheck(handler, "/_readycheck",
 		testdataFS, "testdata/*.txt")
@@ -114,6 +138,7 @@ func main() {
 		log.Printf("\tversion = %s", runtime.Version())
 		log.Printf("\taddress = %s", *httpAddr)
 		log.Printf("\tgoroot = %s", *goroot)
+		log.Printf("\tcontent = %s", contentSource())
 		handler = loggingHandler(handler)
 	}
 
@@ -121,6 +146,18 @@ func main() {
 	fmt.Fprintf(os.Stderr, "serving http://%s\n", *httpAddr)
 	if err := http.ListenAndServe(*httpAddr, handler); err != nil {
 		log.Fatalf("ListenAndServe %s: %v", *httpAddr, err)
+	}
+}
+
+// contentSource returns a human-readable description
+// of where the x/website _content dir is coming from.
+func contentSource() string {
+	if *contentDir == "" {
+		return "embedded content"
+	} else if abs, err := filepath.Abs(*contentDir); err == nil {
+		return abs
+	} else {
+		return *contentDir
 	}
 }
 
@@ -155,15 +192,34 @@ func NewHandler(contentDir, goroot string) http.Handler {
 		gorootFS = os.DirFS(goroot)
 	}
 
+	// go.dev/wiki serves content from the very latest Git commit of the wiki repo.
+	// Start with the _content/wiki directory as placeholder until Git loads.
+	var wikiFS atomicFS
+	wikiDefault, err := fs.Sub(contentFS, "wiki")
+	if err != nil {
+		log.Fatalf("loading default wiki content: %v", err)
+	}
+	wikiFS.Set(wikiDefault)
+	if *wikiFlag {
+		go watchGit(&wikiFS, "https://go.googlesource.com/wiki", "HEAD")
+	}
+	contentFS = &mountFS{contentFS, "wiki", &wikiFS}
+
 	// tip.golang.org serves content from the very latest Git commit
 	// of the main Go repo, instead of the one the app is bundled with.
+	//
+	// tip.golang.org/gopls serves the latest commit of golang.org/x/tools/gopls/doc.
 	var tipGoroot atomicFS
-	if _, err := newSite(mux, "tip.golang.org", contentFS, &tipGoroot); err != nil {
+	if _, err := newSite(mux, "tip.golang.org", addGopls(contentFS, "HEAD"), &tipGoroot); err != nil {
 		log.Fatalf("loading tip site: %v", err)
 	}
 	if *tipFlag {
-		go watchTip(&tipGoroot)
+		go watchGit(&tipGoroot, "https://go.googlesource.com/go", "HEAD")
 	}
+
+	// go.dev/gopls serves golang.org/x/tools/gopls/doc from the
+	// tip commit on the latest release branch.
+	contentFS = addGopls(contentFS, "gopls/latest-release-branch")
 
 	// beta.golang.org is an old name for tip.
 	mux.Handle("beta.golang.org/", redirectPrefix("https://tip.golang.org/"))
@@ -185,6 +241,9 @@ func NewHandler(contentDir, goroot string) http.Handler {
 	mux.Handle("play.go.dev/", redirectPrefix("https://go.dev/play/"))
 	mux.Handle("talks.go.dev/", redirectPrefix("https://go.dev/talks/"))
 	mux.Handle("tour.go.dev/", redirectPrefix("https://go.dev/tour/"))
+	mux.Handle("go2goplay.golang.org/", redirectPrefix("https://go.dev/play/"))
+	mux.Handle("goprevplay.golang.org/", redirectPrefixQuery("https://go.dev/play/", "v=goprev"))
+	mux.Handle("gotipplay.golang.org/", redirectPrefixQuery("https://go.dev/play/", "v=gotip"))
 
 	// m.golang.org is an old shortcut for golang.org mail.
 	// Gmail itself can serve this redirect, but only on HTTP (not HTTPS).
@@ -192,9 +251,22 @@ func NewHandler(contentDir, goroot string) http.Handler {
 	// which broke the redirect.
 	mux.Handle("m.golang.org/", http.RedirectHandler("https://mail.google.com/a/golang.org/", http.StatusMovedPermanently))
 
-	// Register a redirect handler for tip.golang.org/dl/ to the golang.org download page.
-	// (golang.org/dl and golang.google.cn/dl are registered separately.)
-	mux.Handle("tip.golang.org/dl/", http.RedirectHandler("https://go.dev/dl/", http.StatusFound))
+	// Redirect synthetic subtrees on tip.golang.org over to go.dev.
+	tipRedirects := []string{
+		"blog",
+		"cl", "change",
+		"design",
+		"dl",
+		"issue", "issues",
+		"s",
+		"talks",
+		"tour",
+	}
+	for _, name := range tipRedirects {
+		mux.Handle("tip.golang.org/"+name+"/", redirectPrefix("https://go.dev/"))
+	}
+	// tip.golang.org/play redirect adds ?v=gotip so the playground defaults to tip.
+	mux.Handle("tip.golang.org/play/", redirectPrefixQuery("https://go.dev/", "v=gotip"))
 
 	// TODO(rsc): The unionFS is a hack until we move the files in a followup CL.
 	siteMux := http.NewServeMux()
@@ -206,11 +278,14 @@ func NewHandler(contentDir, goroot string) http.Handler {
 	if err != nil {
 		log.Fatalf("newSite golang.google.cn: %v", err)
 	}
-	siteMux.Handle("/play/", playHandler(godevSite))
-	siteMux.Handle("golang.google.cn/play/", playHandler(chinaSite))
+	if runningOnAppEngine {
+		appEngineSetup(mux)
+	}
 	dl.RegisterHandlers(siteMux, godevSite, "", datastoreClient, memcacheClient)
 	dl.RegisterHandlers(siteMux, chinaSite, "golang.google.cn", datastoreClient, memcacheClient)
 	mux.Handle("/", siteMux)
+
+	play.RegisterHandlers(mux, godevSite, chinaSite)
 
 	mux.Handle("/explore/", http.StripPrefix("/explore/", redirectPrefix("https://pkg.go.dev/")))
 	if err := blog.RegisterFeeds(mux, "", godevSite); err != nil {
@@ -219,15 +294,9 @@ func NewHandler(contentDir, goroot string) http.Handler {
 
 	// Note: Only golang.org/x/, no go.dev/x/.
 	mux.Handle("golang.org/x/", http.HandlerFunc(xHandler))
+	mux.Handle("golang.org/toolchain", http.HandlerFunc(toolchainHandler))
 
 	redirect.Register(mux)
-
-	if runningOnAppEngine {
-		appEngineSetup(mux)
-	}
-
-	// Note: Registers for golang.org, go.dev/_, and golang.google.cn.
-	proxy.RegisterHandlers(mux)
 
 	// Note: Using godevSite (non-China) for global mux registration because there's no sharing in talks.
 	// Don't need the hassle of two separate registrations for different domains in siteMux.
@@ -245,23 +314,40 @@ func NewHandler(contentDir, goroot string) http.Handler {
 	return h
 }
 
-func playHandler(site *web.Site) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/play/p" || r.URL.Path == "/play/p/" {
-			http.Redirect(w, r, "/play/", http.StatusFound)
-			return
-		}
-		if r.Host == "golang.google.cn" && strings.HasPrefix(r.URL.Path, "/play/p/") {
-			site.ServeError(w, r, errors.New("Sorry, but shared playground snippets are not visible in China."))
-			return
-		}
-		site.ServePage(w, r, web.Page{
-			"URL":    r.URL.Path,
-			"layout": "play",
-			"title":  "Go Playground",
-		})
-	})
+// addGopls registers the /gopls endpoint to serve
+// golang.org/x/tools/gopls/doc, depending on ref, at either the
+// latest Gopls release or the latest x/tools commit.
+func addGopls(contentFS fs.FS, ref string) fs.FS {
+	var toolsFS atomicFS
+
+	// Before the first git clone completes,
+	// serve _content/gopls/doc as placeholder.
+	toolsFS.Set(contentFS)
+
+	// To load file content from a local x/tools directory
+	// for ease of debugging, set this env var.
+	if dir, ok := os.LookupEnv("GOLANGORG_LOCAL_X_TOOLS"); ok {
+		log.Printf("using local golang.org/x/tools dir %s", dir)
+		toolsFS.Set(os.DirFS(dir))
+
+	} else if !*tipFlag && ref == "HEAD" {
+		// The intent of -tip=false is to avoid fetching repos
+		// not needed tip.golang.org. We assume here that
+		// ref=HEAD means we're working for tip.golang.org/gopls;
+		// don't fetch x/tools in that case.
+
+	} else if *goplsFlag {
+		go watchGit(&toolsFS, "https://go.googlesource.com/tools", ref)
+	}
+
+	goplsDocFS, err := fs.Sub(&toolsFS, "gopls/doc")
+	if err != nil {
+		log.Fatalf("can't restrict to gopls/doc tree: %v", err)
+	}
+	return &mountFS{contentFS, "gopls", goplsDocFS}
 }
+
+var gorebuild = NewCachedURL("https://gorebuild.storage.googleapis.com/gorebuild.json", 5*time.Minute)
 
 // newSite creates a new site for a given content and goroot file system pair
 // and registers it in mux to handle requests for host.
@@ -272,10 +358,16 @@ func newSite(mux *http.ServeMux, host string, content, goroot fs.FS) (*web.Site,
 	site.Funcs(template.FuncMap{
 		"googleAnalytics": func() string { return googleAnalytics },
 		"googleCN":        func() bool { return host == "golang.google.cn" },
+		"gorebuild":       gorebuild.Get,
+		"json":            jsonUnmarshal,
 		"newest":          newest,
+		"now":             func() time.Time { return time.Now() },
 		"releases":        func() []*history.Major { return history.Majors },
+		"rfc3339":         parseRFC3339,
 		"section":         section,
+		"surveyBanner":    surveyBanner,
 		"version":         func() string { return runtime.Version() },
+		"docNext":         releaseNotePreview{goroot}.MergedFragments,
 	})
 	docs, err := pkgdoc.NewServer(fsys, site, googleCN)
 	if err != nil {
@@ -289,32 +381,64 @@ func newSite(mux *http.ServeMux, host string, content, goroot fs.FS) (*web.Site,
 	return site, nil
 }
 
-// watchTip is a background goroutine that watches the main Go repo for updates.
-// When a new commit is available, watchTip downloads the new tree and calls
-// tipGoroot.Set to install the new file system.
-func watchTip(tipGoroot *atomicFS) {
+// releaseNotePreview implements a preview of upcoming release notes.
+type releaseNotePreview struct {
+	goroot fs.FS // goroot provides the doc/next content to use, if any.
+}
+
+// MergedFragments returns Markdown obtained by merging release note fragments
+// found in the doc/next directory in goroot, to preview relnote generate output.
+// An empty string and no error is returned if the doc/next directory doesn't exist.
+func (p releaseNotePreview) MergedFragments() (markdownWithEmbeddedHTML template.HTML, _ error) {
+	next, err := fs.Sub(p.goroot, "doc/next")
+	if err != nil {
+		return "", err
+	}
+	if _, err := fs.Stat(next, "."); os.IsNotExist(err) || errors.Is(err, errNoFileSystem) {
+		// No next release note fragments.
+		return "", nil
+	}
+	doc, err := relnote.Merge(next)
+	if err != nil {
+		return "", fmt.Errorf("relnote.Merge: %v", err)
+	}
+	// Note: It's possible to render doc, a parsed Markdown document with embedded HTML,
+	// into Markdown or HTML. We choose to render to Markdown and let x/website/internal/web
+	// handle the remaining conversion to HTML. This means the rendering is more consistent
+	// with what'll happen when relnote generate output is added as _content/doc/go1.N.md.
+	return template.HTML(markdown.ToMarkdown(doc)), nil
+}
+
+func parseRFC3339(s string) (time.Time, error) {
+	return time.Parse(time.RFC3339, s)
+}
+
+// watchGit is a background goroutine that watches a Git repo for updates.
+// When the ref (e.g. "HEAD") refers to a new commit, watchGit downloads the new tree and calls
+// fsys.Set to install the new file system.
+func watchGit(fsys *atomicFS, repo, ref string) {
 	for {
-		// watchTip1 runs until it panics (hopefully never).
+		// watchGit1 runs until it panics (hopefully never).
 		// If that happens, sleep 5 minutes and try again.
-		watchTip1(tipGoroot)
+		watchGit1(fsys, repo, ref)
 		time.Sleep(5 * time.Minute)
 	}
 }
 
-// watchTip1 does the actual work of watchTip and recovers from panics.
-func watchTip1(tipGoroot *atomicFS) {
+// watchGit1 does the actual work of watchGit and recovers from panics.
+func watchGit1(afs *atomicFS, repo, ref string) {
 	defer func() {
 		if e := recover(); e != nil {
-			log.Printf("watchTip panic: %v\n%s", e, debug.Stack())
+			log.Printf("watchGit %s panic: %v\n%s", repo, e, debug.Stack())
 		}
 	}()
 
 	var r *gitfs.Repo
 	for {
 		var err error
-		r, err = gitfs.NewRepo("https://go.googlesource.com/go")
+		r, err = gitfs.NewRepo(nil, repo)
 		if err != nil {
-			log.Printf("tip: %v", err)
+			log.Printf("watchGit %s: %v", repo, err)
 			time.Sleep(1 * time.Minute)
 			continue
 		}
@@ -325,38 +449,40 @@ func watchTip1(tipGoroot *atomicFS) {
 	for {
 		var fsys fs.FS
 		var err error
-		h, fsys, err = r.Clone("HEAD")
+		h, fsys, err = r.Clone(ref)
 		if err != nil {
-			log.Printf("tip: %v", err)
+			log.Printf("watchGit %s: %v", repo, err)
 			time.Sleep(1 * time.Minute)
 			continue
 		}
-		tipGoroot.Set(fsys)
+		afs.Set(fsys)
 		break
 	}
 
 	for {
 		time.Sleep(5 * time.Minute)
-		h2, err := r.Resolve("HEAD")
+		h2, err := r.Resolve(ref)
 		if err != nil {
-			log.Printf("tip: %v", err)
+			log.Printf("watchGit %s: %v", repo, err)
 			continue
 		}
 		if h2 != h {
 			fsys, err := r.CloneHash(h2)
 			if err != nil {
-				log.Printf("tip: %v", err)
+				log.Printf("watchGit %s: %v", repo, err)
 				time.Sleep(1 * time.Minute)
 				continue
 			}
-			tipGoroot.Set(fsys)
+			afs.Set(fsys)
 			h = h2
 		}
 	}
 }
 
-var datastoreClient *datastore.Client
-var memcacheClient *memcache.Client
+var (
+	datastoreClient *datastore.Client
+	memcacheClient  *memcache.Client
+)
 
 func appEngineSetup(mux *http.ServeMux) {
 	googleAnalytics = os.Getenv("GOLANGORG_ANALYTICS")
@@ -388,29 +514,18 @@ type fmtResponse struct {
 	Error string
 }
 
-// fmtHandler takes a Go program in its "body" form value, formats it with
-// standard gofmt formatting, and writes a fmtResponse as a JSON object.
-func fmtHandler(w http.ResponseWriter, r *http.Request) {
-	resp := new(fmtResponse)
-	body, err := format.Source([]byte(r.FormValue("body")))
-	if err != nil {
-		resp.Error = err.Error()
-	} else {
-		resp.Body = string(body)
-	}
-	w.Header().Set("Content-type", "application/json; charset=utf-8")
-	json.NewEncoder(w).Encode(resp)
-}
-
 var validHosts = map[string]bool{
-	"golang.org":       true,
-	"golang.google.cn": true,
-	"beta.golang.org":  true,
-	"blog.golang.org":  true,
-	"m.golang.org":     true,
-	"talks.golang.org": true,
-	"tip.golang.org":   true,
-	"tour.golang.org":  true,
+	"golang.org":            true,
+	"golang.google.cn":      true,
+	"beta.golang.org":       true,
+	"blog.golang.org":       true,
+	"m.golang.org":          true,
+	"talks.golang.org":      true,
+	"tip.golang.org":        true,
+	"tour.golang.org":       true,
+	"go2goplay.golang.org":  true,
+	"goprevplay.golang.org": true,
+	"gotipplay.golang.org":  true,
 
 	"go.dev":       true,
 	"blog.go.dev":  true,
@@ -464,7 +579,13 @@ func hostPathHandler(h http.Handler) http.Handler {
 
 		elem, rest := strings.TrimPrefix(r.URL.Path, "/"), ""
 		if i := strings.Index(elem, "/"); i >= 0 {
-			elem, rest = elem[:i], elem[i+1:]
+			if elem[:i] == "tour" {
+				// The Angular router serving /tour/ fails badly when it sees /go.dev/tour/.
+				// Just take http://localhost/tour/ as meaning /go.dev/tour/ instead of redirecting.
+				elem, rest = "go.dev", elem
+			} else {
+				elem, rest = elem[:i], elem[i+1:]
+			}
 		}
 		if !validHosts[elem] {
 			u := "/go.dev" + r.URL.EscapedPath()
@@ -479,7 +600,10 @@ func hostPathHandler(h http.Handler) http.Handler {
 		r.URL.Scheme = "https"
 		r.URL.Host = elem
 		r.URL.Path = "/" + rest
-		lw := &linkRewriter{ResponseWriter: w, host: r.Host}
+
+		log.Print(r.URL.String())
+
+		lw := &linkRewriter{ResponseWriter: w, host: r.Host, tour: strings.HasPrefix(r.URL.Path, "/tour/")}
 		h.ServeHTTP(lw, r)
 		lw.Flush()
 	})
@@ -492,6 +616,7 @@ func hostPathHandler(h http.Handler) http.Handler {
 type linkRewriter struct {
 	http.ResponseWriter
 	host string
+	tour bool // is this go.dev/tour/?
 	buf  []byte
 	ct   string // content-type
 }
@@ -499,7 +624,7 @@ type linkRewriter struct {
 func (r *linkRewriter) WriteHeader(code int) {
 	loc := r.Header().Get("Location")
 	delete(r.Header(), "Content-Length") // we might change the content
-	if strings.HasPrefix(loc, "/") {
+	if strings.HasPrefix(loc, "/") && !strings.HasPrefix(loc, "/tour/") {
 		r.Header().Set("Location", "/"+r.host+loc)
 	} else if u, _ := url.Parse(loc); u != nil && validHosts[u.Host] {
 		r.Header().Set("Location", "/"+u.Host+"/"+strings.TrimPrefix(u.Path, "/")+u.RawQuery)
@@ -524,9 +649,12 @@ func (r *linkRewriter) Write(data []byte) (int, error) {
 }
 
 func (r *linkRewriter) Flush() {
-	repl := []string{
-		`href="/`, `href="/` + r.host + `/`,
-		`src="/`, `src="/` + r.host + `/`,
+	var repl []string
+	if !r.tour {
+		repl = []string{
+			`href="/`, `href="/` + r.host + `/`,
+			`src="/`, `src="/` + r.host + `/`,
+		}
 	}
 	for host := range validHosts {
 		repl = append(repl, `href="https://`+host, `href="/`+host)
@@ -581,11 +709,11 @@ func xHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 var xTemplate = template.Must(template.New("x").Parse(`<!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+<title>The Go Programming Language</title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 <meta name="go-import" content="golang.org/x/{{.Proj}} git https://go.googlesource.com/{{.Proj}}">
-<meta name="go-source" content="golang.org/x/{{.Proj}} https://github.com/golang/{{.Proj}}/ https://github.com/golang/{{.Proj}}/tree/master{/dir} https://github.com/golang/{{.Proj}}/blob/master{/dir}/{file}#L{line}">
 <meta http-equiv="refresh" content="0; url=https://pkg.go.dev/golang.org/x/{{.Proj}}{{.Suffix}}">
 </head>
 <body>
@@ -593,6 +721,30 @@ var xTemplate = template.Must(template.New("x").Parse(`<!DOCTYPE html>
 </body>
 </html>
 `))
+
+func toolchainHandler(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/toolchain" {
+		// Shouldn't happen if handler is registered correctly.
+		http.NotFound(w, r)
+		return
+	}
+	w.Write(toolchainPage)
+}
+
+var toolchainPage = []byte(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>The Go Programming Language</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+<meta name="go-import" content="golang.org/toolchain mod https://go.dev/dl/mod">
+<meta http-equiv="refresh" content="0; url=https://go.dev/dl/">
+</head>
+<body>
+golang.org/toolchain is the module form of the Go toolchain releases.
+<a href="https://go.dev/dl/">Redirecting to Go toolchain download page...</a>
+</body>
+</html>
+`)
 
 var _ fs.ReadDirFS = unionFS{}
 
@@ -688,6 +840,7 @@ func (fsys fixSpecsFS) Open(name string) (fs.File, error) {
 // README.md, and SECURITY.md. The last is particularly problematic
 // when running locally on a Mac, because it can be opened as
 // security.md, which takes priority over _content/security.html.
+// Same for wiki.
 type hideRootMDFS struct {
 	fs fs.FS
 }
@@ -695,6 +848,10 @@ type hideRootMDFS struct {
 func (fsys hideRootMDFS) Open(name string) (fs.File, error) {
 	if !strings.Contains(name, "/") && strings.HasSuffix(name, ".md") {
 		return nil, errors.New(".md file not available")
+	}
+	switch name {
+	case "wiki/README.md", "wiki/CONTRIBUTING.md", "wiki/LICENSE", "wiki/PATENTS", "wiki/codereview.cfg":
+		return nil, errors.New("wiki meta file not available")
 	}
 	return fsys.fs.Open(name)
 }
@@ -719,7 +876,7 @@ func (s *seekableFS) Open(name string) (fs.File, error) {
 	if info.IsDir() {
 		return f, nil
 	}
-	data, err := ioutil.ReadAll(f)
+	data, err := io.ReadAll(f)
 	if err != nil {
 		f.Close()
 		return nil, err
@@ -751,7 +908,7 @@ type memFile struct {
 
 func (f *memFile) Stat() (fs.FileInfo, error) { return f, nil }
 func (f *memFile) Name() string               { return f.name }
-func (*memFile) Mode() fs.FileMode            { return 0444 }
+func (*memFile) Mode() fs.FileMode            { return 0o444 }
 func (*memFile) ModTime() time.Time           { return time.Time{} }
 func (*memFile) IsDir() bool                  { return false }
 func (*memFile) Sys() interface{}             { return nil }
@@ -768,22 +925,115 @@ func (a *atomicFS) Set(fsys fs.FS) {
 	a.v.Store(&fsys)
 }
 
+// A mountFS is a root FS with a second FS mounted at a specific location.
+type mountFS struct {
+	old fs.FS  // root file system
+	dir string // mount point
+	new fs.FS  // fs mounted on dir
+}
+
+func (m *mountFS) Open(name string) (fs.File, error) {
+	if name == m.dir {
+		return m.new.Open(".")
+	}
+	if strings.HasPrefix(name, m.dir) && len(name) > len(m.dir) && name[len(m.dir)] == '/' {
+		return m.new.Open(name[len(m.dir)+1:])
+	}
+	return m.old.Open(name)
+}
+
+var errNoFileSystem = errors.New("no file system")
+
 // Open returns fsys.Open(name) where fsys is the file system passed to the most recent call to Set.
-// If there has been no call to Set, Open returns an error with text “no file system”.
+// If there has been no call to Set, Open returns errNoFileSystem, an error with text “no file system”.
 func (a *atomicFS) Open(name string) (fs.File, error) {
 	fsys, _ := a.v.Load().(*fs.FS)
 	if fsys == nil {
-		return nil, &fs.PathError{Path: name, Op: "open", Err: fmt.Errorf("no file system")}
+		return nil, &fs.PathError{Path: name, Op: "open", Err: errNoFileSystem}
 	}
 	return (*fsys).Open(name)
 }
 
 func redirectPrefix(prefix string) http.Handler {
+	return redirectPrefixQuery(prefix, "")
+}
+
+func redirectPrefixQuery(prefix, query string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		url := strings.TrimSuffix(prefix, "/") + "/" + strings.TrimPrefix(r.URL.Path, "/")
-		if r.URL.RawQuery != "" {
-			url += "?" + r.URL.RawQuery
+		if r.URL.RawQuery != "" || query != "" {
+			url += "?"
+			if r.URL.RawQuery != "" {
+				url += r.URL.RawQuery
+				if query != "" {
+					url += "&"
+				}
+			}
+			url += query
 		}
 		http.Redirect(w, r, url, http.StatusMovedPermanently)
 	})
+}
+
+type CachedURL struct {
+	url     string
+	timeout time.Duration
+
+	mu      sync.Mutex
+	data    []byte
+	err     error
+	etag    string
+	updated time.Time
+}
+
+func NewCachedURL(url string, timeout time.Duration) *CachedURL {
+	return &CachedURL{url: url, timeout: timeout}
+}
+
+func (c *CachedURL) Get() (data []byte, err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if time.Since(c.updated) < c.timeout {
+		return c.data, c.err
+	}
+	defer func() {
+		c.updated = time.Now()
+		c.data, c.err = data, err
+	}()
+
+	cli := &http.Client{Timeout: 60 * time.Second}
+	req, err := http.NewRequest("GET", c.url, nil)
+	if err != nil {
+		return nil, err
+	}
+	if c.etag != "" {
+		req.Header.Set("If-None-Match", c.etag)
+	}
+	resp, err := cli.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("loading rebuild report JSON: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotModified {
+		// Unmodified.
+		log.Printf("checked %s - unmodified", c.url)
+		return c.data, c.err
+	}
+	log.Printf("reloading %s", c.url)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("loading rebuild report JSON: %v", resp.Status)
+	}
+	c.etag = resp.Header.Get("Etag")
+	data, err = io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("loading rebuild report JSON: %v", err)
+	}
+	return data, nil
+}
+
+func jsonUnmarshal(data []byte) (any, error) {
+	var x any
+	err := json.Unmarshal(data, &x)
+	return x, err
 }

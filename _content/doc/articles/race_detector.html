@@ -200,7 +200,8 @@ Here are some typical data races.  All of them can be detected with the race det
 func main() {
 	var wg sync.WaitGroup
 	wg.Add(5)
-	for i := 0; i < 5; i++ {
+	var i int
+	for i = 0; i &lt; 5; i++ {
 		go func() {
 			fmt.Println(i) // Not the 'i' you are looking for.
 			wg.Done()
@@ -221,7 +222,8 @@ The program can be fixed by making a copy of the variable:
 func main() {
 	var wg sync.WaitGroup
 	wg.Add(5)
-	for i := 0; i < 5; i++ {
+	var i int
+	for i = 0; i &lt; 5; i++ {
 		go func(j int) {
 			fmt.Println(j) // Good. Read local copy of the loop counter.
 			wg.Done()
@@ -336,7 +338,7 @@ func (w *Watchdog) Start() {
 		for {
 			time.Sleep(time.Second)
 			// Second conflicting access.
-			if w.last < time.Now().Add(-10*time.Second).UnixNano() {
+			if w.last &lt; time.Now().Add(-10*time.Second).UnixNano() {
 				fmt.Println("No keepalives for 10 seconds. Dying.")
 				os.Exit(1)
 			}
@@ -369,7 +371,7 @@ func (w *Watchdog) Start() {
 	go func() {
 		for {
 			time.Sleep(time.Second)
-			if atomic.LoadInt64(&amp;w.last) < time.Now().Add(-10*time.Second).UnixNano() {
+			if atomic.LoadInt64(&amp;w.last) &lt; time.Now().Add(-10*time.Second).UnixNano() {
 				fmt.Println("No keepalives for 10 seconds. Dying.")
 				os.Exit(1)
 			}
@@ -391,7 +393,7 @@ c := make(chan struct{}) // or buffered channel
 // The race detector cannot derive the happens before relation
 // for the following send and close operations. These two operations
 // are unsynchronized and happen concurrently.
-go func() { c <- struct{}{} }()
+go func() { c &lt;- struct{}{} }()
 close(c)
 </pre>
 
@@ -405,19 +407,34 @@ the send is done before the close:
 <pre>
 c := make(chan struct{}) // or buffered channel
 
-go func() { c <- struct{}{} }()
-<-c
+go func() { c &lt;- struct{}{} }()
+&lt;-c
 close(c)
 </pre>
 
-<h2 id="Supported_Systems">Supported Systems</h2>
+<h2 id="Requirements">Requirements</h2>
 
 <p>
-  The race detector runs on
+  The race detector requires cgo to be enabled, and on non-Darwin
+  systems requires an installed C compiler.
+  The race detector supports
   <code>linux/amd64</code>, <code>linux/ppc64le</code>,
-  <code>linux/arm64</code>, <code>freebsd/amd64</code>,
+  <code>linux/arm64</code>, <code>linux/s390x</code>,
+  <code>linux/loong64</code>, <code>freebsd/amd64</code>,
   <code>netbsd/amd64</code>, <code>darwin/amd64</code>,
   <code>darwin/arm64</code>, and <code>windows/amd64</code>.
+</p>
+
+<p>
+  On Windows, the race detector runtime is sensitive to the
+  version of the C compiler installed; as of Go 1.21, building
+  a program with <code>-race</code> requires a C compiler that
+  incorporates version 8 or later of the <code>mingw-w64</code>
+  runtime libraries. You can test your C compiler by invoking it
+  with the arguments
+  <code>--print-file-name libsynchronization.a</code>. A newer
+  compliant C compiler will print a full path for this library,
+  whereas older C compilers will just echo the argument.
 </p>
 
 <h2 id="Runtime_Overheads">Runtime Overhead</h2>

@@ -17,7 +17,6 @@ import (
 	"go/token"
 	"io"
 	"io/fs"
-	"io/ioutil"
 	"log"
 	"net/http"
 	"net/url"
@@ -181,7 +180,7 @@ func (d *docs) open(dir string, mode mode, goos, goarch string) *Page {
 		if err != nil {
 			return nil, err
 		}
-		return ioutil.NopCloser(bytes.NewReader(data)), nil
+		return io.NopCloser(bytes.NewReader(data)), nil
 	}
 
 	// Make the syscall/js package always visible by default.
@@ -294,7 +293,6 @@ func (d *docs) includePath(path string, mode mode) (r bool) {
 // (as is the convention for packages). This is sufficient
 // to resolve package identifiers without doing an actual
 // import. It never returns an error.
-//
 func simpleImporter(imports map[string]*ast.Object, path string) (*ast.Object, error) {
 	pkg := imports[path]
 	if pkg == nil {
@@ -304,19 +302,6 @@ func simpleImporter(imports map[string]*ast.Object, path string) (*ast.Object, e
 		imports[path] = pkg
 	}
 	return pkg, nil
-}
-
-// packageExports is a local implementation of ast.PackageExports
-// which correctly updates each package file's comment list.
-// (The ast.PackageExports signature is frozen, hence the local
-// implementation).
-//
-func packageExports(fset *token.FileSet, pkg *ast.Package) {
-	for _, src := range pkg.Files {
-		cmap := ast.NewCommentMap(fset, src, src.Comments)
-		ast.FileExports(src)
-		src.Comments = cmap.Filter(src).Comments()
-	}
 }
 
 type funcsByName []*doc.Func
@@ -365,14 +350,16 @@ func addNames(names map[string]bool, decl ast.Decl) {
 	case *ast.FuncDecl:
 		name := d.Name.Name
 		if d.Recv != nil {
-			var typeName string
-			switch r := d.Recv.List[0].Type.(type) {
-			case *ast.StarExpr:
-				typeName = r.X.(*ast.Ident).Name
-			case *ast.Ident:
-				typeName = r.Name
+			r := d.Recv.List[0].Type
+			if star, ok := r.(*ast.StarExpr); ok { // *Name
+				r = star.X
 			}
-			name = typeName + "_" + name
+			if index, ok := r.(*ast.IndexExpr); ok { // Name[T]
+				r = index.X
+			} else if indexList, ok := r.(*ast.IndexListExpr); ok { // Name[T1, T2]
+				r = indexList.X
+			}
+			name = r.(*ast.Ident).Name + "_" + name
 		}
 		names[name] = true
 	case *ast.GenDecl:
@@ -523,9 +510,14 @@ func (p *Page) ModeQuery() string {
 }
 
 func maybeRedirect(w http.ResponseWriter, r *http.Request) (redirected bool) {
+	r.URL.Host = ""
+	r.URL.Scheme = ""
 	canonical := path.Clean(r.URL.Path)
 	if !strings.HasSuffix(canonical, "/") {
 		canonical += "/"
+	}
+	if strings.HasPrefix(canonical, "/pkg/cmd/") {
+		canonical = canonical[len("/pkg"):]
 	}
 	if r.URL.Path != canonical {
 		url := *r.URL

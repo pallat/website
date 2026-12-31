@@ -11,20 +11,28 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"io/ioutil"
+	"log"
 	"net/http"
+	pathpkg "path"
 	"strings"
+
+	"golang.org/x/mod/semver"
 )
 
 // A Repo is a connection to a remote repository served over HTTP or HTTPS.
 type Repo struct {
-	url  string // trailing slash removed
-	caps map[string]string
+	client *http.Client // Non-nil.
+	url    string       // trailing slash removed
+	caps   map[string]string
 }
 
 // NewRepo connects to a Git repository at the given http:// or https:// URL.
-func NewRepo(url string) (*Repo, error) {
-	r := &Repo{url: strings.TrimSuffix(url, "/")}
+// If client is nil, then http.DefaultClient is used.
+func NewRepo(client *http.Client, url string) (*Repo, error) {
+	if client == nil {
+		client = http.DefaultClient
+	}
+	r := &Repo{client: client, url: strings.TrimSuffix(url, "/")}
 	if err := r.handshake(); err != nil {
 		return nil, err
 	}
@@ -38,11 +46,12 @@ func (r *Repo) handshake() error {
 	req.Header.Set("Accept", "*/*")
 	req.Header.Set("Git-Protocol", "version=2")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := r.client.Do(req)
 	if err != nil {
 		return fmt.Errorf("handshake: %v", err)
 	}
-	data, err := ioutil.ReadAll(resp.Body)
+	defer resp.Body.Close()
+	data, err := io.ReadAll(resp.Body)
 	if resp.StatusCode != 200 {
 		return fmt.Errorf("handshake: %v\n%s", resp.Status, data)
 	}
@@ -63,7 +72,7 @@ func (r *Repo) handshake() error {
 	}
 	caps := make(map[string]string)
 	for _, line := range lines {
-		verb, args, _ := cut(line, "=")
+		verb, args, _ := strings.Cut(line, "=")
 		caps[verb] = args
 	}
 	if _, ok := caps["version 2"]; !ok {
@@ -74,6 +83,9 @@ func (r *Repo) handshake() error {
 }
 
 // Resolve looks up the given ref and returns the corresponding Hash.
+//
+// As a special case, a ref of "gopls/latest-release-branch" returns
+// the tip commit on the latest release branch of gopls.
 func (r *Repo) Resolve(ref string) (Hash, error) {
 	if h, err := parseHash(ref); err == nil {
 		return h, nil
@@ -82,28 +94,80 @@ func (r *Repo) Resolve(ref string) (Hash, error) {
 	fail := func(err error) (Hash, error) {
 		return Hash{}, fmt.Errorf("resolve %s: %v", ref, err)
 	}
+
+	// gopls/latest-release-branch means (a) resolve
+	// gopls@latest by sorting tags "refs/tags/gopls/vX.Y.Z" in
+	// the usual way, then (b) find the latest commit on its
+	// release branch "gopls-release-branch.X.Y".
+	//
+	// This avoids the need to release gopls just to pick up doc
+	// changes that have been cherrypicked to the release branch.
+	if ref == "gopls/latest-release-branch" {
+		// Find gopls release tags.
+		const pre = "refs/tags/gopls/"
+		refs, err := r.refs(pre + "v")
+		if err != nil {
+			return fail(err)
+		}
+
+		// Extract semvers in ascending order.
+		var versions []string // "vX.Y.Z"
+		for name := range refs {
+			versions = append(versions, strings.TrimPrefix(name, pre))
+		}
+		semver.Sort(versions)
+
+		// Choose latest release.
+		var latest string
+		for _, v := range versions {
+			if semver.Prerelease(v) != "" {
+				continue // skip prereleases
+			}
+			latest = pre + v
+		}
+		if latest == "" {
+			return fail(fmt.Errorf("no release tag matching %q", pre))
+		}
+		log.Printf("resolved %s to %s (%s)", ref, latest, refs[latest])
+
+		// Parse latest as vX.Y.
+		majmin := semver.MajorMinor(pathpkg.Base(latest))
+		if !strings.HasPrefix(majmin, "v") {
+			return fail(fmt.Errorf("can't parse latest version %q as vX.Y", majmin))
+		}
+
+		// Resolve gopls release branch to tip commit.
+		branch := fmt.Sprintf("refs/heads/gopls-release-branch.%s", strings.TrimPrefix(majmin, "v"))
+		refs2, err := r.refs(branch)
+		if err != nil {
+			return fail(err)
+		}
+		branchHash, ok := refs2[branch]
+		if !ok {
+			return fail(fmt.Errorf("cannot resolve %q", branch))
+		}
+		log.Printf("resolved %s to %s", branch, branchHash)
+		return branchHash, nil
+	}
+
 	refs, err := r.refs(ref)
 	if err != nil {
 		return fail(err)
 	}
-	for _, known := range refs {
-		if known.name == ref {
-			return known.hash, nil
-		}
+	hash, ok := refs[ref]
+	if !ok {
+		return fail(fmt.Errorf("unknown ref: %v", ref))
 	}
-	return fail(fmt.Errorf("unknown ref"))
-}
-
-// A ref is a single Git reference, like refs/heads/main, refs/tags/v1.0.0, or HEAD.
-type ref struct {
-	name string // "refs/heads/main", "refs/tags/v1.0.0", "HEAD"
-	hash Hash   // hexadecimal hash
+	return hash, nil
 }
 
 // refs executes an ls-refs command on the remote server
 // to look up refs with the given prefixes.
 // See https://git-scm.com/docs/protocol-v2#_ls_refs.
-func (r *Repo) refs(prefixes ...string) ([]ref, error) {
+//
+// The result maps a Git reference such as "refs/heads/main",
+// "refs/tags/v1.0.0", or "HEAD" to a hexadecimal commit hash.
+func (r *Repo) refs(prefixes ...string) (map[string]Hash, error) {
 	if _, ok := r.caps["ls-refs"]; !ok {
 		return nil, fmt.Errorf("refs: server does not support ls-refs")
 	}
@@ -125,12 +189,12 @@ func (r *Repo) refs(prefixes ...string) ([]ref, error) {
 	req.Header.Set("Accept", "application/x-git-upload-pack-result")
 	req.Header.Set("Git-Protocol", "version=2")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := r.client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("refs: %v", err)
 	}
 	defer resp.Body.Close()
-	data, err := ioutil.ReadAll(resp.Body)
+	data, err := io.ReadAll(resp.Body)
 	if resp.StatusCode != 200 {
 		return nil, fmt.Errorf("refs: %v\n%s", resp.Status, data)
 	}
@@ -141,13 +205,13 @@ func (r *Repo) refs(prefixes ...string) ([]ref, error) {
 		return nil, fmt.Errorf("refs: invalid response Content-Type: %v", ct)
 	}
 
-	var refs []ref
+	refs := make(map[string]Hash)
 	lines, err := newPktLineReader(bytes.NewReader(data)).Lines()
 	if err != nil {
 		return nil, fmt.Errorf("refs: parsing response: %v %d\n%s\n%s", err, len(data), hex.Dump(postbody), hex.Dump(data))
 	}
 	for _, line := range lines {
-		hash, rest, ok := cut(line, " ")
+		hash, rest, ok := strings.Cut(line, " ")
 		if !ok {
 			return nil, fmt.Errorf("refs: parsing response: invalid line: %q", line)
 		}
@@ -155,8 +219,8 @@ func (r *Repo) refs(prefixes ...string) ([]ref, error) {
 		if err != nil {
 			return nil, fmt.Errorf("refs: parsing response: invalid line: %q", line)
 		}
-		name, _, _ := cut(rest, " ")
-		refs = append(refs, ref{hash: h, name: name})
+		name, _, _ := strings.Cut(rest, " ")
+		refs[name] = h
 	}
 	return refs, nil
 }
@@ -216,13 +280,13 @@ func (r *Repo) fetch(h Hash) (fs.FS, error) {
 	req.Header.Set("Accept", "application/x-git-upload-pack-result")
 	req.Header.Set("Git-Protocol", "version=2")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := r.client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("fetch: %v", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		data, _ := ioutil.ReadAll(resp.Body)
+		data, _ := io.ReadAll(resp.Body)
 		return nil, fmt.Errorf("fetch: %v\n%s\n%s", resp.Status, data, hex.Dump(postbody))
 	}
 	if ct := resp.Header.Get("Content-Type"); ct != "application/x-git-upload-pack-result" {
@@ -256,8 +320,6 @@ func (r *Repo) fetch(h Hash) (fs.FS, error) {
 			continue
 		}
 		if len(line) == 0 || line[0] == 0 || line[0] > 3 {
-			fmt.Printf("%q\n", line)
-			continue
 			return nil, fmt.Errorf("fetch: malformed response: invalid sideband: %q", line)
 		}
 		switch line[0] {

@@ -8,6 +8,7 @@ tags:
 - pipelines
 - cancellation
 summary: How to use Go's concurrency to build data-processing pipelines.
+template: true
 ---
 
 ## Introduction
@@ -129,10 +130,12 @@ number of values; send operations complete immediately if there's room in the
 buffer:
 
 {{raw `
-	c := make(chan int, 2) // buffer size 2
-	c <- 1  // succeeds immediately
-	c <- 2  // succeeds immediately
-	c <- 3  // blocks until another goroutine does <-c and receives 1
+~~~go
+c := make(chan int, 2) // buffer size 2
+c <- 1  // succeeds immediately
+c <- 2  // succeeds immediately
+c <- 3  // blocks until another goroutine does <-c and receives 1
+~~~
 `}}
 
 When the number of values to be sent is known at channel creation time, a buffer
@@ -318,7 +321,7 @@ Further reading:
   - [Go Concurrency Patterns](/talks/2012/concurrency.slide#1)
     ([video](https://www.youtube.com/watch?v=f6kdp27TYZs)) presents the basics
     of Go's concurrency primitives and several ways to apply them.
-  - [Advanced Go Concurrency Patterns](https://blog.golang.org/advanced-go-concurrency-patterns)
+  - [Advanced Go Concurrency Patterns](/blog/advanced-go-concurrency-patterns)
     ([video](http://www.youtube.com/watch?v=QDDwwePbDtw)) covers more complex
     uses of Go's primitives,
     especially `select`.

@@ -2,6 +2,7 @@
 title: "Actuating Google Production: How Google’s Site Reliability Engineering Team Uses Go"
 company: Google Site Reliability Engineering (SRE)
 logoSrc: sitereliability.svg
+logoSrcDark: sitereliability.svg
 heroImgSrc: go_sitereliability_case_study.png
 series: Case Studies
 quote: |
@@ -10,6 +11,7 @@ quote: |
   They shared their experience building core production management systems with Go, coming from experience with Python and C++.
 authors:
   - Pierre Palatin, Site Reliability Engineer
+template: true
 ---
 
 Google runs a small number of very large services. Those services are powered

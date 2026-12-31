@@ -64,7 +64,7 @@ func (site *Site) openPage(file string) (*pageFile, error) {
 	}
 
 	// Check md before html to work correctly when x/website is layered atop Go 1.15 goroot during Go 1.15 tests.
-	// Want to find x/website's debugging_with_gdb.md not Go 1.15's debuging_with_gdb.html.
+	// Want to find x/website's debugging_with_gdb.md not Go 1.15's debugging_with_gdb.html.
 	files := []string{file + ".md", file + ".html", path.Join(file, "index.md"), path.Join(file, "index.html")}
 	var filePath string
 	var b []byte
@@ -128,7 +128,7 @@ var (
 
 // parseMeta extracts top-of-file metadata from the file contents b.
 // If there is no metadata, parseMeta returns Page{}, b, nil.
-// Otherwise, the metdata is extracted, and parseMeta returns
+// Otherwise, the metadata is extracted, and parseMeta returns
 // the metadata and the remainder of the file.
 // The end of the metadata is overwritten in b to preserve
 // the correct number of newlines so that the line numbers in tail

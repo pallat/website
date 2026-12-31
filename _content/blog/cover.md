@@ -8,6 +8,7 @@ tags:
 - coverage
 - testing
 summary: Introducing Go 1.12's code coverage tool.
+template: true
 ---
 
 ## Introduction
@@ -56,7 +57,7 @@ correct and easy-to-read code.
 One example is the gofix tool, which automates the
 rewriting of code to use new language features or updated libraries.
 Gofix let us make fundamental changes to the language and libraries in the
-[run-up to Go 1.0](https://blog.golang.org/the-path-to-go-1),
+[run-up to Go 1.0](/blog/the-path-to-go-1),
 with the confidence that users could just run the tool to update their source to the newest version.
 
 Inside Google, we have used gofix to make sweeping changes in a huge code repository that would be almost
@@ -283,7 +284,9 @@ brace looks like it belongs to the block it closes, while the
 opening brace looks like it belongs outside the block.
 A more interesting consequence is that in an expression like
 
-	f() && g()
+```go
+f() && g()
+```
 
 there is no attempt to separately instrument the calls to `f` and `g`, Regardless of
 the facts it will always look like they both ran the same

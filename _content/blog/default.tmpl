@@ -14,6 +14,17 @@
       {{.date.Format "2 January 2006"}}
       </p>
       {{end}}
+
+      {{/* The Table of Contents is automatically inserted in this <div>.
+           Do not delete this <div>.
+
+           For the blog, we hide the table of contents by default. Only
+           enable it when the hidetoc key is explicitly set to the false
+           in the metadata. */}}
+      {{if and (mapContains . "hidetoc") (not .hidetoc)}}
+      <div id="nav" class="TOC"></div>
+      {{end}}
+
       {{.Content}}
     </div>
 
@@ -42,10 +53,7 @@
   </div><!-- #content -->
 </div>
 
-<script src="/js/jquery.js"></script>
-<script src="/js/playground.js"></script>
 <script src="/js/play.js"></script>
-<script src="/js/godocs.js"></script>
 {{end}}
 
 {{define "by list" -}}
@@ -65,7 +73,7 @@
 {{end}}
 
 {{define "video url width? height?"}}
-<div class="iframe">
-  <iframe src="{{.url}}" width="{{or .width 560}}" height="{{or .height 315}}" frameborder="0" allowfullscreen mozallowfullscreen webkitallowfullscreen></iframe>
+<div class="iframe" style="aspect-ratio: {{or .width 560}} / {{or .height 315}}">
+  <iframe src="{{.url}}" width="100%" height="100%" frameborder="0" allowfullscreen mozallowfullscreen webkitallowfullscreen></iframe>
 </div>
 {{end}}

@@ -1,5 +1,6 @@
 <!--{
-  "Title": "Accessing relational databases"
+  "Title": "Accessing relational databases",
+  "Breadcrumb": true
 }-->
 
 Using Go, you can incorporate a wide variety of databases and data access
@@ -31,7 +32,7 @@ Go supports all of the most common relational database management systems,
 including MySQL, Oracle, Postgres, SQL Server, SQLite, and more.
 
 You'll find a complete list of drivers at the
-[SQLDrivers](https://github.com/golang/go/wiki/SQLDrivers) page.
+[SQLDrivers](/wiki/SQLDrivers) page.
 
 ### Functions to execute queries or make database changes {#functions}
 
@@ -70,7 +71,7 @@ propagate a cancellation request through your application to the function
 executing an SQL statement, ensuring that resources are freed up if they're
 no longer needed.
 
-For more, see [Cancelling in-progress operations](/doc/database/cancel-operations).
+For more, see [Canceling in-progress operations](/doc/database/cancel-operations).
 
 ### Managed connection pool {#connection_pool}
 
@@ -78,7 +79,7 @@ When you use the `sql.DB` database handle, you're connecting with a built-in
 connection pool that creates and disposes of connections according to your
 code's needs. A handle through `sql.DB` is the most common way to do
 database access with Go. For more, see
-[Opening a database handle](/doc/database/open-handle). 
+[Opening a database handle](/doc/database/open-handle).
 
 The `database/sql` package manages the connection pool for you. However, for
 more advanced needs, you can set connection pool properties as described in

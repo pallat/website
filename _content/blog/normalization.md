@@ -9,17 +9,18 @@ tags:
 - runes
 - characters
 summary: How and why to normalize UTF-8 text in Go.
+template: true
 ---
 
 ## Introduction
 
-An earlier [post](https://blog.golang.org/strings) talked about strings, bytes
+An earlier [post](/blog/strings) talked about strings, bytes
 and characters in Go. I've been working on various packages for multilingual
 text processing for the go.text repository. Several of these packages deserve a
 separate blog post, but today I want to focus on
-[go.text/unicode/norm](https://godoc.org/code.google.com/p/go.text/unicode/norm),
+[go.text/unicode/norm](https://pkg.go.dev/golang.org/x/text/unicode/norm),
 which handles normalization, a topic touched in the
-[strings article](https://blog.golang.org/strings) and the subject of this
+[strings article](/blog/strings) and the subject of this
 post. Normalization works at a higher level of abstraction than raw bytes.
 
 To learn pretty much everything you ever wanted to know about normalization
@@ -58,7 +59,7 @@ Consortium identifies these forms:
 As mentioned in the strings blog post, Go does not guarantee that characters in
 a string are normalized. However, the go.text packages can compensate. For
 example, the
-[collate](https://godoc.org/code.google.com/p/go.text/collate) package, which
+[collate](https://pkg.go.dev/golang.org/x/text/collate) package, which
 can sort strings in a language-specific way, works correctly even with
 unnormalized strings. The packages in go.text do not always require normalized
 input, but in general normalization may be necessary for consistent results.
@@ -103,7 +104,7 @@ character may vary depending on the application. For normalization we will
 define it as a sequence of runes that starts with a starter, a rune that does
 not modify or combine backwards with any other rune, followed by possibly empty
 sequence of non-starters, that is, runes that do (typically accents). The
-normalization algorithm processes one character at at time.
+normalization algorithm processes one character at a time.
 
 Theoretically, there is no bound to the number of runes that can make up a
 Unicode character. In fact, there are no restrictions on the number of
@@ -136,17 +137,21 @@ APIs might expect text in a certain normal form. Or you might just want to fit
 in and output your text as NFC like the rest of the world.
 
 To write your text as NFC, use the
-[unicode/norm](https://godoc.org/code.google.com/p/go.text/unicode/norm) package
+[unicode/norm](https://pkg.go.dev/golang.org/x/text/unicode/norm) package
 to wrap your `io.Writer` of choice:
 
-	wc := norm.NFC.Writer(w)
-	defer wc.Close()
-	// write as before...
+```go
+wc := norm.NFC.Writer(w)
+defer wc.Close()
+// write as before...
+```
 
 If you have a small string and want to do a quick conversion, you can use this
 simpler form:
 
-	norm.NFC.Bytes(b)
+```go
+norm.NFC.Bytes(b)
+```
 
 Package norm provides various other methods for normalizing text.
 Pick the one that suits your needs best.
@@ -172,18 +177,22 @@ The norm package might also come to the rescue when one needs to modify text.
 Consider a case where you want to search and replace the word "cafe" with its
 plural form "cafes".  A code snippet could look like this.
 
-	s := "We went to eat at multiple cafe"
-	cafe := "cafe"
-	if p := strings.Index(s, cafe); p != -1 {
-		p += len(cafe)
-		s = s[:p] + "s" + s[p:]
-	}
-	fmt.Println(s)
+```go
+s := "We went to eat at multiple cafe"
+cafe := "cafe"
+if p := strings.Index(s, cafe); p != -1 {
+	p += len(cafe)
+	s = s[:p] + "s" + s[p:]
+}
+fmt.Println(s)
+```
 
 This prints "We went to eat at multiple cafes" as desired and expected. Now
 consider our text contains the French spelling "café" in NFD form:
 
-	s := "We went to eat at multiple cafe\u0301"
+```go
+s := "We went to eat at multiple cafe\u0301"
+```
 
 Using the same code from above, the plural "s" would still be inserted after
 the 'e', but before the acute, resulting in  "We went to eat at multiple
@@ -193,16 +202,18 @@ The problem is that the code does not respect the boundaries between multi-rune
 characters and inserts a rune in the middle of a character.  Using the norm
 package, we can rewrite this piece of code as follows:
 
-	s := "We went to eat at multiple cafe\u0301"
-	cafe := "cafe"
-	if p := strings.Index(s, cafe); p != -1 {
-		p += len(cafe)
-		if bp := norm.FirstBoundary(s[p:]); bp > 0 {
-			p += bp
-		}
-		s = s[:p] + "s" + s[p:]
+```go
+s := "We went to eat at multiple cafe\u0301"
+cafe := "cafe"
+if p := strings.Index(s, cafe); p != -1 {
+	p += len(cafe)
+	if bp := norm.FirstBoundary(s[p:]); bp > 0 {
+		p += bp
 	}
-	fmt.Println(s)
+	s = s[:p] + "s" + s[p:]
+}
+fmt.Println(s)
+```
 
 This may be a contrived example, but the gist should be clear. Be mindful of
 the fact that characters can span multiple runes. Generally these kinds of
@@ -213,7 +224,7 @@ boundaries (such as the planned go.text/search package.)
 
 Another tool provided by the norm package that may help dealing with character
 boundaries is its iterator,
-[`norm.Iter`](https://godoc.org/code.google.com/p/go.text/unicode/norm#Iter).
+[`norm.Iter`](https://pkg.go.dev/golang.org/x/text/unicode/norm#Iter).
 It iterates over characters one at a time in the normal form of choice.
 
 ## Performing magic
@@ -226,23 +237,27 @@ example, the following piece of code creates a `transform.Transformer` that
 decomposes text into its smallest parts, removes all accents, and then
 recomposes the text into NFC:
 
-	import (
-		"unicode"
+```go
+import (
+	"unicode"
 
-		"golang.org/x/text/transform"
-		"golang.org/x/text/unicode/norm"
-	)
+	"golang.org/x/text/transform"
+	"golang.org/x/text/unicode/norm"
+)
 
-	isMn := func(r rune) bool {
-		return unicode.Is(unicode.Mn, r) // Mn: nonspacing marks
-	}
-	t := transform.Chain(norm.NFD, transform.RemoveFunc(isMn), norm.NFC)
+isMn := func(r rune) bool {
+	return unicode.Is(unicode.Mn, r) // Mn: nonspacing marks
+}
+t := transform.Chain(norm.NFD, transform.RemoveFunc(isMn), norm.NFC)
+```
 
 The resulting `Transformer` can be used to remove accents from an `io.Reader`
 of choice as follows:
 
-	r = transform.NewReader(r, t)
-	// read as before ...
+```go
+r = transform.NewReader(r, t)
+// read as before ...
+```
 
 This will, for example, convert any mention of "cafés" in the text to "cafes",
 regardless of the normal form in which the original text was encoded.
@@ -253,7 +268,7 @@ As mentioned earlier, some packages precompute normalizations into their tables
 to minimize the need for normalization at run time. The type `norm.Properties`
 provides access to the per-rune information needed by these packages, most
 notably the Canonical Combining Class and decomposition information. Read the
-[documentation](https://godoc.org/code.google.com/p/go.text/unicode/norm/#Properties)
+[documentation](https://pkg.go.dev/golang.org/x/text/unicode/norm#Properties)
 for this type if you want to dig deeper.
 
 ## Performance

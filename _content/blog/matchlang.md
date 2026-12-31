@@ -11,6 +11,7 @@ tags:
 - 47
 - matching
 summary: How to internationalize your web site with Go's language and locale matching.
+template: true
 ---
 
 ## Introduction
@@ -117,14 +118,14 @@ duration of a session.
 _Using a “parent” of a language as fallback is non-trivial_
 
 Suppose your application supports Angolan Portuguese (“pt-AO”).
-Packages in [golang.org/x/text](/x/text), like collation and display, may not
+Packages in [golang.org/x/text](https://golang.org/x/text), like collation and display, may not
 have specific support for this dialect.
 The correct course of action in such cases is to match the closest parent dialect.
 Languages are arranged in a hierarchy, with each specific language having a more
 general parent.
 For example, the parent of “en-GB-oxendict” is “en-GB”, whose parent is “en”,
 whose parent is the undefined language “und”, also known as the root language.
-In the case of collation, there is no specific collation order for Portugese,
+In the case of collation, there is no specific collation order for Portuguese,
 so the collate package will select the sorting order of the root language.
 The closest parent to Angolan Portuguese supported by the display package is
 European Portuguese (“pt-PT”) and not the more obvious “pt”, which implies
@@ -138,7 +139,7 @@ that is incomprehensible to the user.
 
 ## Language Matching in Go
 
-The Go package [golang.org/x/text/language](/x/text/language) implements the BCP 47
+The Go package [golang.org/x/text/language](https://golang.org/x/text/language) implements the BCP 47
 standard for language tags and adds support for deciding which language to use
 based on data published in the Unicode Common Locale Data Repository (CLDR).
 
@@ -206,19 +207,21 @@ for more specific American slang for “en-US”.
 
 Consider the following Matcher and lists of supported languages:
 
-	var supported = []language.Tag{
-		language.AmericanEnglish,    // en-US: first language is fallback
-		language.German,             // de
-		language.Dutch,              // nl
-		language.Portuguese          // pt (defaults to Brazilian)
-		language.EuropeanPortuguese, // pt-pT
-		language.Romanian            // ro
-		language.Serbian,            // sr (defaults to Cyrillic script)
-		language.SerbianLatin,       // sr-Latn
-		language.SimplifiedChinese,  // zh-Hans
-		language.TraditionalChinese, // zh-Hant
-	}
-	var matcher = language.NewMatcher(supported)
+```go
+var supported = []language.Tag{
+	language.AmericanEnglish,    // en-US: first language is fallback
+	language.German,             // de
+	language.Dutch,              // nl
+	language.Portuguese          // pt (defaults to Brazilian)
+	language.EuropeanPortuguese, // pt-pT
+	language.Romanian            // ro
+	language.Serbian,            // sr (defaults to Cyrillic script)
+	language.SerbianLatin,       // sr-Latn
+	language.SimplifiedChinese,  // zh-Hans
+	language.TraditionalChinese, // zh-Hant
+}
+var matcher = language.NewMatcher(supported)
+```
 
 Let's look at the matches against this list of supported languages for various
 user preferences.
@@ -275,7 +278,7 @@ handle more rules.
 
 ### Displaying Supported Languages
 
-The [golang.org/x/text/language/display](/x/text/language/display) package allows naming language
+The [golang.org/x/text/language/display](https://golang.org/x/text/language/display) package allows naming language
 tags in many languages.
 It also contains a “Self” namer for displaying a tag in its own language.
 
@@ -306,5 +309,5 @@ ad-hoc language matching using nothing other than string manipulation of the
 language tags.
 As described above, this can produce awful results.
 
-Go's [golang.org/x/text/language](/x/text/language) package solves this complex problem
+Go's [golang.org/x/text/language](https://golang.org/x/text/language) package solves this complex problem
 while still presenting a simple, easy-to-use API. Enjoy.

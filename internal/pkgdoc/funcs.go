@@ -10,9 +10,11 @@ import (
 	"fmt"
 	"go/ast"
 	"go/doc"
+	"go/doc/comment"
 	"go/format"
 	"go/printer"
 	"go/token"
+	"html/template"
 	"io"
 	"log"
 	"path"
@@ -22,7 +24,6 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/website/internal/api"
-	"golang.org/x/website/internal/backport/html/template"
 	"golang.org/x/website/internal/texthtml"
 )
 
@@ -154,12 +155,23 @@ func firstIdent(x []byte) string {
 }
 
 // Comment formats the given documentation comment as HTML.
-func (p *Page) Comment(comment string) template.HTML {
-	var buf bytes.Buffer
-	// TODO(gri) Provide list of words (e.g. function parameters)
-	//           to be emphasized by ToHTML.
-	doc.ToHTML(&buf, comment, nil) // does html-escaping
-	return template.HTML(buf.String())
+func (p *Page) Comment(text string) template.HTML {
+	pr := p.PDoc.Printer()
+	pr.DocLinkURL = func(link *comment.DocLink) string {
+		url := link.DefaultURL("/pkg/")
+		if strings.HasPrefix(url, "/pkg/cmd/") {
+			url = url[len("/pkg"):]
+		}
+		if p.OldDocs {
+			if base, frag, ok := strings.Cut(url, "#"); ok {
+				url = base + "?m=old#" + frag
+			} else {
+				url += "?m=old"
+			}
+		}
+		return url
+	}
+	return template.HTML(pr.HTML(p.PDoc.Parser().Parse(text)))
 }
 
 // sanitize sanitizes the argument src by replacing newlines with
@@ -207,7 +219,7 @@ func sanitize(src template.HTML) template.HTML {
 }
 
 // Since reports the Go version that introduced the API feature
-// identified by kind, reeciver, name.
+// identified by kind, receiver, name.
 func (p *Page) Since(kind, receiver, name string) string {
 	pkg := p.PDoc.ImportPath
 	return p.docs.api.Func(pkg, kind, receiver, name)

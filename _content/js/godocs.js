@@ -41,6 +41,8 @@
     var toc_items = [];
     $(nav)
       .nextAll('h2, h3')
+      /* Headings may be nested within div.markdown. */
+      .add($(nav).nextAll('div.markdown').find('h2, h3'))
       .each(function() {
         var node = this;
         if (node.id == '') node.id = 'tmp_' + toc_items.length;
@@ -68,6 +70,11 @@
       split_index = toc_items.length;
     }
     for (var i = 0; i < split_index; i++) {
+      dl1.append(toc_items[i]);
+    }
+    // Do not start the 2nd column with indented subheadings, which can be
+    // visually confusing.
+    for (; i < toc_items.length && toc_items[i].hasClass("indent"); i++) {
       dl1.append(toc_items[i]);
     }
     for (; /* keep using i */ i < toc_items.length; i++) {
@@ -327,6 +334,17 @@
         // Add the anchor to the "dt" element.
         addPermalink(el, el.find('> dt').first());
       });
+
+    // Add anchor links to article headers.
+    //
+    // This happens after generateTOC, so that the '¶' symbol
+    // won't be included in TOC items. See go.dev/issue/69816.
+    var headers = document.querySelectorAll('.Article h1[id], .Article h2[id], .Article h3[id], .Article h4[id]')
+    if (headers) {
+      headers.forEach(element => {
+        element.insertAdjacentHTML('beforeend', `<a href="#${element.id}" class="Article-idLink" aria-label="Go to ${element.id}">¶</a>`);
+      });
+    }
   }
 
   $('.js-expandAll').click(function() {
@@ -369,7 +387,7 @@
     personalizeInstallInstructions();
     updateVersionTags();
 
-    // site.html defines window.initFuncs in the <head> tag, and root.html and
+    // site.js defines window.initFuncs in the global scope, and play.js and
     // codewalk.js push their on-page-ready functions to the list.
     // We execute those functions here, to avoid loading jQuery until the page
     // content is loaded.

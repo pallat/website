@@ -1,5 +1,6 @@
 <!--{
-  "Title": "Tutorial: Accessing a relational database"
+  "Title": "Tutorial: Accessing a relational database",
+  "Breadcrumb": true
 }-->
 
 This tutorial introduces the basics of accessing a relational database with
@@ -12,7 +13,7 @@ for a quick introduction.
 
 The [`database/sql`](https://pkg.go.dev/database/sql) package you'll
 be using includes types and functions for connecting to databases, executing
-transactions, cancelling an operation in progress, and more. For more details
+transactions, canceling an operation in progress, and more. For more details
 on using the package, see
 [Accessing databases](/doc/database/index).
 
@@ -159,7 +160,7 @@ but most DBMSes have their own CLI with similar features.
     *   Create an `album` table with four columns: `title`, `artist`, and `price`.
         Each row's `id` value is created automatically by the DBMS.
 
-    *   Add three rows with values.
+    *   Add four rows with values.
 
 7. From the `mysql` command prompt, run the script you just created.
 
@@ -195,7 +196,7 @@ Locate and import a database driver that will translate requests you make
 through functions in the `database/sql` package into requests the database
 understands.
 
-1. In your browser, visit the [SQLDrivers](https://github.com/golang/go/wiki/SQLDrivers)
+1. In your browser, visit the [SQLDrivers](/wiki/SQLDrivers)
     wiki page to identify a driver you can use.
 
     Use the list on the page to identify the driver you'll use. For accessing
@@ -240,13 +241,13 @@ specific database.
 
     func main() {
     	// Capture connection properties.
-    	cfg := mysql.Config{
-    		User:   os.Getenv("DBUSER"),
-    		Passwd: os.Getenv("DBPASS"),
-    		Net:    "tcp",
-    		Addr:   "127.0.0.1:3306",
-    		DBName: "recordings",
-    	}
+    	cfg := mysql.NewConfig()
+    	cfg.User = os.Getenv("DBUSER")
+    	cfg.Passwd = os.Getenv("DBPASS")
+    	cfg.Net = "tcp"
+    	cfg.Addr = "127.0.0.1:3306"
+    	cfg.DBName = "recordings"
+
     	// Get a database handle.
     	var err error
     	db, err = sql.Open("mysql", cfg.FormatDSN())
@@ -330,7 +331,8 @@ specific database.
 
     ```
     $ go get .
-    go get: added github.com/go-sql-driver/mysql v1.6.0
+    go: added filippo.io/edwards25519 v1.1.0
+    go: added github.com/go-sql-driver/mysql v1.8.1
     ```
 
     Go downloaded this dependency because you added it to the `import`
@@ -653,7 +655,7 @@ relational database.
 
 Suggested next topics:
 
-*   Take a look at the data acccess guide, which includes more information
+*   Take a look at the data access guide, which includes more information
     about the subjects only touched on here.
 
 *   If you're new to Go, you'll find useful best practices described in
@@ -689,13 +691,13 @@ type Album struct {
 
 func main() {
 	// Capture connection properties.
-	cfg := mysql.Config{
-		User:   os.Getenv("DBUSER"),
-		Passwd: os.Getenv("DBPASS"),
-		Net:    "tcp",
-		Addr:   "127.0.0.1:3306",
-		DBName: "recordings",
-	}
+	cfg := mysql.NewConfig()
+	cfg.User = os.Getenv("DBUSER")
+	cfg.Passwd = os.Getenv("DBPASS")
+	cfg.Net = "tcp"
+	cfg.Addr = "127.0.0.1:3306"
+	cfg.DBName = "recordings"
+
 	// Get a database handle.
 	var err error
 	db, err = sql.Open("mysql", cfg.FormatDSN())

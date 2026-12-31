@@ -6,6 +6,7 @@ by:
 tags:
 - community
 summary: How we will all work together toward Go 2.
+template: true
 ---
 
 ## Introduction
@@ -33,14 +34,14 @@ to the [open-source release](https://opensource.googleblog.com/2009/11/hey-ho-le
 
 For the next two years, with the help of the new Go open source
 community, we experimented with changes large and small, refining Go
-and leading to the [plan for Go 1](https://blog.golang.org/preview-of-go-version-1), proposed on October 5, 2011.
+and leading to the [plan for Go 1](/blog/preview-of-go-version-1), proposed on October 5, 2011.
 
 <div style="margin-left: 2em;">
 {{image "toward-go2/go1-preview.png" 560}}
 </div>
 
 With more help from the Go community, we revised and implemented that
-plan, eventually [releasing Go 1](https://blog.golang.org/go1) on March 28, 2012.
+plan, eventually [releasing Go 1](/blog/go1) on March 28, 2012.
 
 <div style="margin-left: 2em;">
 {{image "toward-go2/go1-release.png" 556}}
@@ -55,7 +56,7 @@ In the years leading to Go 1, we changed Go and broke everyone's Go
 programs nearly every week. We understood that this was keeping Go
 from use in production settings, where programs could not be rewritten
 weekly to keep up with language changes.
-As the [blog post announcing Go 1](https://blog.golang.org/go1) says, the driving motivation was to provide a stable foundation
+As the [blog post announcing Go 1](/blog/go1) says, the driving motivation was to provide a stable foundation
 for creating reliable products, projects, and publications (blogs,
 tutorials, conference talks, and books), to make users confident that
 their programs would continue to compile and run without change for
@@ -67,7 +68,7 @@ explicitly away from making language changes toward using Go in our
 own projects and improving the implementation: we ported Go to many
 new systems, we rewrote nearly every performance-critical piece to
 make Go run more efficiently, and we added key tools like the
-[race detector](https://blog.golang.org/race-detector).
+[race detector](/blog/race-detector).
 
 Now we have five years of experience using Go to build large,
 production-quality systems. We have developed a sense of what works
@@ -104,7 +105,7 @@ scale.
 
 (For more about these goals, see
 Rob Pike's 2012 article “[Go at Google: Language Design in the Service of Software Engineering](/talks/2012/splash.article)”
-and my GopherCon 2015 talk “[Go, Open Source, Community](https://blog.golang.org/open-source).”)
+and my GopherCon 2015 talk “[Go, Open Source, Community](/blog/open-source).”)
 
 ## Constraints
 
@@ -206,7 +207,7 @@ explained step 2 in detail, so I'd like to do that now.
 
 (For more about the development of Go 1 and the shift away from
 language changes, see Rob Pike and Andrew Gerrand's
-OSCON 2012 talk “[The Path to Go 1](https://blog.golang.org/the-path-to-go-1).”
+OSCON 2012 talk “[The Path to Go 1](/blog/the-path-to-go-1).”
 For more about the proposal process, see
 Andrew Gerrand's GopherCon 2015 talk “[How Go was Made](https://www.youtube.com/watch?v=0ht89TxZZnk)” and the
 [proposal process documentation](/s/proposal).)
@@ -277,11 +278,13 @@ the start time from the end time. If the event took ten milliseconds,
 the subtraction gives a result of ten milliseconds, perhaps plus or
 minus a small measurement error.
 
-	start := time.Now()       // 3:04:05.000
-	event()
-	end := time.Now()         // 3:04:05.010
+```go
+start := time.Now()       // 3:04:05.000
+event()
+end := time.Now()         // 3:04:05.010
 
-	elapsed := end.Sub(start) // 10 ms
+elapsed := end.Sub(start) // 10 ms
+```
 
 This obvious procedure can fail during a [leap second](https://en.wikipedia.org/wiki/Leap_second). When our clocks
 are not quite in sync with the daily rotation of the Earth, a leap
@@ -295,11 +298,13 @@ and 59 seconds happens twice. This clock reset makes time appear to
 move backward, so that our ten-millisecond event might be timed as
 taking negative 990 milliseconds.
 
-	start := time.Now()       // 11:59:59.995
-	event()
-	end := time.Now()         // 11:59:59.005 (really 11:59:60.005)
+```go
+start := time.Now()       // 11:59:59.995
+event()
+end := time.Now()         // 11:59:59.005 (really 11:59:60.005)
 
-	elapsed := end.Sub(start) // –990 ms
+elapsed := end.Sub(start) // –990 ms
+```
 
 Because the time-of-day clock is inaccurate for timing events across
 clock resets like this, operating systems now provide a second clock,
@@ -455,7 +460,7 @@ experiences with Go. There are half a million of you, working in a
 broad range of environments, and not that many of us.
 Write a post on your own blog,
 or write a [Medium](https://www.medium.com/) post,
-or write a [Github Gist](https://gist.github.com/) (add a `.md` file extension for Markdown),
+or write a [GitHub Gist](https://gist.github.com/) (add a `.md` file extension for Markdown),
 or write a [Google doc](https://docs.google.com/),
 or use any other publishing mechanism you like.
 After you've posted, please add the post to our new wiki page,
@@ -484,16 +489,18 @@ we [recorded the potential solution](/issue/6815) but didn't implement it. We wa
 More recently, we designed for Go 1.9 a [math/bits package](https://beta.golang.org/doc/go1.9#math-bits) that
 contains various bit manipulation functions:
 
-	package bits // import "math/bits"
+```go
+package bits // import "math/bits"
 
-	func LeadingZeros32(x uint32) int
-	func Len32(x uint32) int
-	func OnesCount32(x uint32) int
-	func Reverse32(x uint32) uint32
-	func ReverseBytes32(x uint32) uint32
-	func RotateLeft32(x uint32, k int) uint32
-	func TrailingZeros32(x uint32) int
-	...
+func LeadingZeros32(x uint32) int
+func Len32(x uint32) int
+func OnesCount32(x uint32) int
+func Reverse32(x uint32) uint32
+func ReverseBytes32(x uint32) uint32
+func RotateLeft32(x uint32, k int) uint32
+func TrailingZeros32(x uint32) int
+...
+```
 
 The package has good Go
 implementations of each function, but the compilers also substitute
@@ -512,8 +519,8 @@ to find some way to disallow data races, to make it impossible to
 write or at least to compile a program with a data race. How to fit
 that into a language like Go is still an open question in the
 programming language world. Instead we added a tool to the main
-distribution and made it trivial to use: that tool, the [race detector](https://blog.golang.org/race-detector), has become
-an indispensible part of the Go experience. Here the best solution was
+distribution and made it trivial to use: that tool, the [race detector](/blog/race-detector), has become
+an indispensable part of the Go experience. Here the best solution was
 a runtime and tooling change, not a language change.
 
 There will be language changes as well, of course, but not all

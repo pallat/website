@@ -7,6 +7,7 @@ package web
 import (
 	"bytes"
 	"fmt"
+	"html/template"
 	"io/fs"
 	"net/http"
 	"net/url"
@@ -18,11 +19,12 @@ import (
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
+	extast "github.com/yuin/goldmark/extension/ast"
 	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/renderer"
 	"github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
-	"golang.org/x/website/internal/backport/html/template"
 	"golang.org/x/website/internal/tmplfunc"
 )
 
@@ -84,6 +86,7 @@ func (site *Site) renderHTML(p Page, tmpl string, r *http.Request) ([]byte, erro
 		"raw":          raw,
 		"yaml":         yamlFn,
 		"presentStyle": presentStyle,
+		"mapContains":  mapContains,
 	})
 	t.Funcs(site.funcs)
 
@@ -124,24 +127,34 @@ func (site *Site) renderHTML(p Page, tmpl string, r *http.Request) ([]byte, erro
 
 	var buf bytes.Buffer
 	if _, ok := p["Content"]; !ok && data != "" {
-		// Load actual Markdown content (also a template).
-		tf := t.New(file)
-		if err := tmplfunc.Parse(tf, data); err != nil {
-			return nil, err
+		// The page must explicitly request templating with "template: true"
+		// in its metadata. Markdown files are no longer treated as
+		// templates by default.
+		isTemplate, _ := p["template"].(bool)
+
+		tdata := data
+		if isTemplate {
+			// Load content as a template.
+			tf := t.New(file)
+			if err := tmplfunc.Parse(tf, data); err != nil {
+				return nil, err
+			}
+			if err := tf.Execute(&buf, p); err != nil {
+				return nil, err
+			}
+			tdata = buf.String()
+			buf.Reset()
 		}
-		if err := tf.Execute(&buf, p); err != nil {
-			return nil, err
-		}
+
 		if strings.HasSuffix(file, ".md") {
-			html, err := markdownToHTML(buf.String())
+			html, err := markdownToHTML(tdata)
 			if err != nil {
 				return nil, err
 			}
 			p["Content"] = html
 		} else {
-			p["Content"] = template.HTML(buf.String())
+			p["Content"] = template.HTML(tdata)
 		}
-		buf.Reset()
 	}
 
 	if err := t.Execute(&buf, p); err != nil {
@@ -167,7 +180,7 @@ func (site *Site) findLayout(dir, name string) (string, bool) {
 
 // markdownToHTML converts Markdown to HTML.
 // The Markdown source may contain raw HTML,
-// but Go templates have already been processed.
+// and may contain Go template syntax if templating was not enabled.
 func markdownToHTML(markdown string) (template.HTML, error) {
 	// parser.WithHeadingAttribute allows custom ids on headings.
 	// html.WithUnsafe allows use of raw HTML, which we need for tables.
@@ -185,12 +198,16 @@ func markdownToHTML(markdown string) (template.HTML, error) {
 				extension.WithLinkifyEmailRegexp(regexp.MustCompile(`[^\x00-\x{10FFFF}]`)), // impossible
 			),
 			extension.DefinitionList,
+			extension.NewTable(),
+			tableWrapper{},
 		),
 	)
 	var buf bytes.Buffer
+	buf.WriteString("<div class='markdown'>\n")
 	if err := md.Convert(replaceTabs([]byte(markdown)), &buf); err != nil {
 		return "", err
 	}
+	buf.WriteString("</div>\n")
 	return template.HTML(buf.Bytes()), nil
 }
 
@@ -264,4 +281,33 @@ func replaceTabs(text []byte) []byte {
 		}
 	}
 	return buf.Bytes()
+}
+
+// This is a goldmark extension for wrapping tables written in markdown.
+// Tables overflow on narrow screens, so it's necessary to wrap them in a div
+// with overflow-x: auto to trigger scroll bars.
+type tableWrapper struct{}
+
+func (t tableWrapper) Extend(m goldmark.Markdown) {
+	m.Renderer().AddOptions(
+		renderer.WithNodeRenderers(
+			util.Prioritized(t, 0),
+		),
+	)
+}
+
+func (t tableWrapper) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
+	reg.Register(extast.KindTable, t.renderTable)
+}
+func (tableWrapper) renderTable(w util.BufWriter, source []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+	if entering {
+		_, _ = w.WriteString(`<div style="overflow-x:auto"><table`)
+		if n.Attributes() != nil {
+			html.RenderAttributes(w, n, extension.TableAttributeFilter)
+		}
+		_, _ = w.WriteString(">\n")
+	} else {
+		_, _ = w.WriteString("</table></div>\n")
+	}
+	return ast.WalkContinue, nil
 }

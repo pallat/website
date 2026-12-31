@@ -7,13 +7,14 @@ tags:
 - survey
 - community
 summary: An analysis of the results from the 2019 Go Developer Survey.
+template: true
 ---
 
 ## What a response!
 
 I want to start with an enormous **thank you** to the thousands of Go developers
 who participated in this year’s survey.
-For 2019, we saw 10,975 responses, nearly [twice as many as last year](https://blog.golang.org/survey2018-results)!
+For 2019, we saw 10,975 responses, nearly [twice as many as last year](/blog/survey2018-results)!
 On behalf of the rest of the team, I cannot adequately stress how much we
 appreciate you taking the time and effort to tell us about your experiences with Go. Thank you!
 
@@ -424,7 +425,7 @@ so they have _very_ long tails;
 categories totalling less than 3% of the total responses have been grouped
 into the "Other" category for each chart.
 A single response may mention multiple topics,
-thus charts do not not sum to 100%.
+thus charts do not sum to 100%.
 
 Among the 25% of respondents who said Go lacks language features they need,
 79% pointed to generics as a critical missing feature.
